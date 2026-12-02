@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,12 +26,10 @@ jobs:
           curl -sSLo "$HOME/gradle/g.zip" https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
           unzip -q "$HOME/gradle/g.zip" -d "$HOME/gradle"
           echo "$HOME/gradle/gradle-8.11.1/bin" >> "$GITHUB_PATH"
-          "$HOME/gradle/gradle-8.11.1/bin/gradle" --version
 
       - name: SDK de Android 36
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
-          ls "$ANDROID_HOME/platforms" | tail -3
 
       # La clave de firma NO puede ir en un 'if:' (el contexto 'secrets' no
       # existe en las condiciones); se decide dentro del propio shell.
@@ -49,11 +50,25 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle :app:bundleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle :app:bundleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
 
-      - name: Subir el AAB
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: paneles-aab
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
+
+      # Si algo falla, el log va a una rama del repo para poder leerlo.
+      - name: Publicar el log del fallo
+        if: failure()
+        run: |
+          cp "$RUNNER_TEMP/build.log" build.log 2>/dev/null || echo "sin log" > build.log
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -B ci-logs
+          git add -f build.log
+          git commit -m "log del fallo" || echo "sin cambios"
+          git push -f origin ci-logs
