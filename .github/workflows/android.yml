@@ -54,6 +54,21 @@ jobs:
           set -o pipefail
           gradle :app:bundleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
 
+      - name: Verificar el AAB
+        if: success()
+        run: |
+          AAB=$(ls app/build/outputs/bundle/release/*.aab)
+          {
+            echo ""
+            echo "================= INFORME DEL AAB ================="
+            ls -l "$AAB"
+            echo "--- firma ---"
+            jarsigner -verify -certs "$AAB" 2>&1 | head -20
+            echo "--- contenido ---"
+            unzip -l "$AAB" | head -12
+            echo "==================================================="
+          } | tee -a "$RUNNER_TEMP/build.log"
+
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -61,14 +76,14 @@ jobs:
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
 
-      # Si algo falla, el log va a una rama del repo para poder leerlo.
-      - name: Publicar el log del fallo
-        if: failure()
+      # El log (y el informe) van a una rama del repo para poder leerlos sin login.
+      - name: Publicar el log
+        if: always()
         run: |
           cp "$RUNNER_TEMP/build.log" build.log 2>/dev/null || echo "sin log" > build.log
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git checkout -B ci-logs
           git add -f build.log
-          git commit -m "log del fallo" || echo "sin cambios"
+          git commit -m "log del build" || echo "sin cambios"
           git push -f origin ci-logs
