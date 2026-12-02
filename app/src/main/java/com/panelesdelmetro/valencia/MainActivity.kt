@@ -12,7 +12,7 @@ import java.io.ByteArrayInputStream
 
 /**
  * La app entera: un WebView que carga la interfaz desde los assets y un
- * interceptor que responde a /api/* con los datos que pide a FGV el motor
+ * interceptor que responde a las rutas /api/... con los datos que pide a FGV el motor
  * Kotlin. No hay servidor: el "backend" vive dentro del APK.
  */
 class MainActivity : Activity() {
