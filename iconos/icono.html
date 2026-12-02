@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+  html,body{margin:0;background:#000}
+  svg{display:block;width:512px;height:512px}
+  body.fg #fondo{display:none}
+</style></head><body>
+<svg id="s" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="puntos" width="13" height="13" patternUnits="userSpaceOnUse">
+      <circle cx="6.5" cy="6.5" r="5.4" fill="#000"/>
+    </pattern>
+    <mask id="led">
+      <rect width="512" height="512" fill="#fff"/>
+      <rect width="512" height="512" fill="url(#puntos)"/>
+    </mask>
+  </defs>
+  <rect id="fondo" width="512" height="512" rx="112" fill="#0a0d10"/>
+  <g mask="url(#led)" fill="#ffb020">
+    <rect x="120" y="222" width="170" height="68" rx="10"/>
+    <path d="M276 168 L400 256 L276 344 Z"/>
+  </g>
+  <circle cx="340" cy="150" r="13" fill="#4bf07a"/>
+</svg>
+<script>
+  if (location.hash === "#fg") document.body.classList.add("fg");
+</script>
+</body></html>

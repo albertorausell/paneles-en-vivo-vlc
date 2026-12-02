@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paneles en vivo">
+<title>Paneles en vivo</title>
+<style>
+  @font-face {
+    font-family: 'Doto'; font-style: normal; font-weight: 400 900; font-display: block;
+    src: url('/fonts/doto-1.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Doto'; font-style: normal; font-weight: 400 900; font-display: block;
+    src: url('/fonts/doto-0.woff2') format('woff2');
+  }
+
+  :root { --ambar:#ff9d1f; --roig:#ff2f2f; --verd:#cddc26; --fosc:#0b0c0d; }
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0; padding: 0; background: var(--fosc); color: #e8e8e8;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    padding: 14px 12px calc(28px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    min-height: 100vh;
+  }
+  .contenedor { width: 100%; max-width: 460px; }
+
+  h1 {
+    font-size: .92rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+    color: #dfe5ea; text-align: center; margin: 6px 0 18px;
+  }
+
+  .barra { display: flex; align-items: center; gap: 8px; }
+  .estado { font-size: .78rem; color: #7c848c; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
+  .estado b { color: #b9c2ca; font-weight: 600; }
+  button.recargar {
+    flex: 0 0 auto; margin-left: auto; width: 30px; height: 30px; padding: 0; border: 1px solid #33383d;
+    border-radius: 8px; background: #16191c; color: #9aa3aa; font-family: inherit;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  button.recargar svg { display: block; }
+  button.recargar:active { background: #23282d; }
+  button.recargar[disabled] { opacity: .5; }
+  button.recargar[hidden] { display: none; }
+
+  /* ---------- buscador ---------- */
+  .buscador { position: relative; width: 100%; }
+  .buscador input {
+    width: 100%; min-height: 52px; padding: 0 14px 0 42px; border: 1px solid #2b3034;
+    border-radius: 14px; background: #131619; color: #e8e8e8; font-size: 1rem; font-family: inherit;
+  }
+  .buscador input::placeholder { color: #6d757c; }
+  .buscador .lupa { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #6d757c; display: inline-flex; }
+  .buscador .lupa svg { display: block; }
+  .resultados {
+    position: absolute; z-index: 20; left: 0; right: 0; top: 58px; background: #15191c;
+    border: 1px solid #2b3034; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 14px 40px rgba(0,0,0,.6); max-height: 60vh; overflow-y: auto;
+  }
+  .resultados[hidden] { display: none; }
+  .res {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 13px 16px; border-bottom: 1px solid #212528; cursor: pointer;
+  }
+  .res:last-child { border-bottom: 0; }
+  .res .nombre { min-width: 0; }
+  /* ---------- botón chincheta (mismo estilo en todos los sitios) ---------- */
+  .pin {
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+    min-height: 34px; padding: 0 10px; border: 1px solid #33383d; border-radius: 9px;
+    background: none; color: #9aa3aa; cursor: pointer;
+  }
+  .pin svg { display: block; }
+  .pin--fijo { color: #c8d0d6; }
+  .pin[disabled] { cursor: default; }
+  .res.hint { color: #6d757c; font-size: .8rem; justify-content: flex-start; }
+  /* la tarjeta de la vista previa, dentro del desplegable */
+  .resultados .est { border: 0; border-radius: 0; background: transparent; padding: 6px 10px 10px; }
+
+  /* ---------- etiqueta del objeto: ESTACIÓN • destinación ---------- */
+  .obj { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; flex-wrap: wrap; }
+  .obj__est { font-size: 1rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #c8d0d6; }
+  .obj__flecha { color: #5b636a; display: inline-flex; align-self: center; }
+  .obj__flecha svg { display: block; }
+  .obj__dest { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: #7c848c; font-weight: 600; }
+
+  /* al abrir el buscador, el fondo se atenúa */
+  #panel, .cabecera { transition: opacity .15s ease; }
+  body.buscando #panel, body.buscando .cabecera { opacity: .28; pointer-events: none; }
+
+  /* ---------- tarjeta del objeto (estación • destinación) ---------- */
+  #panel { display: flex; flex-direction: column; gap: 12px; position: relative; }
+  .est { width: 100%; border: 1px solid #1c2023; border-radius: 16px; background: #0e1113; padding: 10px 10px 14px;
+         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* la tarjeta que se está arrastrando: se levanta por encima de las demás */
+  .est--arrastrando { z-index: 50; border-color: #3f484f; background: #131820;
+                      box-shadow: 0 14px 34px rgba(0,0,0,.7); }
+  body.arrastrando, body.arrastrando * { cursor: grabbing; }
+  .est--nueva { animation: flashea 1.5s ease-out; }
+  @keyframes flashea {
+    0%   { border-color: var(--ambar); box-shadow: 0 0 0 0 rgba(255,157,31,.55); }
+    100% { border-color: #1c2023; box-shadow: 0 0 0 18px rgba(255,157,31,0); }
+  }
+  .est--previa { border-style: dashed; border-color: #3a4247; }
+  .previa {
+    font-size: .6rem; letter-spacing: .16em; text-transform: uppercase; color: #7c848c;
+    border: 1px solid #33383d; border-radius: 6px; padding: 2px 6px; white-space: nowrap;
+  }
+  .est__cab { display: flex; align-items: center; gap: 8px; padding: 4px 4px 10px; }
+  .est__quitar { color: #5b636a; font-size: 1.1rem; background: none; border: 0; padding: 4px 8px; cursor: pointer; }
+  .est__toggle {
+    flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0;
+    background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; text-align: left;
+  }
+  .est__toggle .obj { flex: 1 1 auto; min-width: 0; }
+  .est__toggle .chev { flex: 0 0 auto; color: #9aa3aa; display: inline-flex; transition: transform .18s ease; }
+  .est__toggle .chev svg { display: block; }
+  .est--plegada .est__toggle .chev { transform: rotate(-90deg); }
+  .est--plegada .sentido { display: none; }
+  /* mensaje de ayuda cuando no hay nada fijado: instrucciones en dibujos */
+  .vacio {
+    min-height: 52vh; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; padding: 10px; text-align: center;
+  }
+  .vacio__pasos { display: flex; align-items: center; gap: 16px; color: #4a5157; }
+  .vacio__ico { display: inline-flex; }
+  .vacio__flecha { color: #454b50; display: inline-flex; }
+  .vacio__flecha svg { display: block; }
+  .vacio__txt { margin: 0; max-width: 230px; font-size: .8rem; line-height: 1.5; color: #666d73; }
+
+  /* ---------- sentido / andén ---------- */
+  .sentido { margin-top: 2px; }
+
+  /* ---------- el panel LED ---------- */
+  .led {
+    position: relative; background: #000; border: 2px solid #1c1f22; border-radius: 10px;
+    padding: 12px 14px 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 6px 22px rgba(0,0,0,.6);
+    overflow: hidden; font-family: 'Doto', 'Courier New', monospace;
+    font-variation-settings: 'ROND' 0, 'wght' 700; line-height: 1;
+  }
+  .led::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(255,157,31,.06) 45%, transparent 46%);
+    background-size: 7px 7px;
+  }
+  .led__files { display: flex; flex-direction: column; gap: 4px; position: relative; }
+  .fila {
+    display: flex; align-items: center; gap: .5em; font-size: clamp(19px, 6.4vw, 26px);
+    color: var(--ambar); text-shadow: 0 0 9px rgba(255,157,31,.6); letter-spacing: .02em;
+    min-height: 1.35em; white-space: nowrap; position: relative;
+  }
+  .fila .hora { flex: 0 0 auto; }
+  .fila .linia { flex: 0 0 auto; min-width: 1.25em; text-align: center; }
+  .fila .desti { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+  .desti__pista { display: flex; gap: var(--sep, 1.2em); width: max-content; }
+  .desti__pista > span { flex: 0 0 auto; white-space: nowrap; }
+  .desti.marquesina .desti__pista { animation: desfila var(--dur, 8s) linear infinite; }
+  @keyframes desfila { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--dist, 0px))); } }
+  @media (prefers-reduced-motion: reduce) { .desti.marquesina .desti__pista { animation: none; } }
+  .fila.avis { font-size: clamp(18px, 6vw, 24px); }
+  .fila--prog { color: rgba(255,157,31,.5); text-shadow: none; }
+  /* el reloj va en la última fila, misma fuente y tamaño: uno solo, que sale
+     por el borde derecho del panel y viaja hasta salir por el izquierdo */
+  .fila--reloj { justify-content: center; }
+  .desti--reloj .desti__pista { animation: desfilaReloj var(--dur, 12s) linear infinite; }
+  @keyframes desfilaReloj {
+    from { transform: translateX(var(--desde, 100%)); }
+    to   { transform: translateX(var(--hasta, -100%)); }
+  }
+  @media (prefers-reduced-motion: reduce) { .desti--reloj .desti__pista { animation: none; } }
+  .led__peu { margin-top: 8px; text-align: right; font-size: 11px; color: rgba(255,157,31,.5); letter-spacing: .04em; }
+</style>
+</head>
+<body>
+
+<div class="contenedor cabecera">
+  <h1>Paneles en vivo</h1>
+  <div class="barra">
+    <div class="estado" id="estado">Cargando…</div>
+    <button class="recargar" id="recargar" type="button" aria-label="Recargar" hidden>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="buscador contenedor">
+  <span class="lupa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></span>
+  <input id="q" type="search" placeholder="Buscar parada o destinación…" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div class="resultados" id="resultados" hidden></div>
+</div>
+
+<div id="panel" class="contenedor"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var CLAVE = "mv_favoritos";          // ahora: claves "est|anden"
+  var POR_DEFECTO = ["41", "24"];      // Benimàmet y Pl. Espanya (se expanden a sus andenes)
+
+  var input = document.getElementById("q");
+  var resultados = document.getElementById("resultados");
+  var panel = document.getElementById("panel");
+  var estado = document.getElementById("estado");
+  var boton = document.getElementById("recargar");
+
+  var objetos = [];        // [{est, nombre, anden, destinos:[]}]
+  var porClave = {};       // "est|anden" -> objeto
+  var favoritos = leerFavoritos();    // ["25|c0-NW", ...]
+  var abiertos = [];       // tarjetas desplegadas por el usuario: solo en memoria,
+                           // no se guarda (por defecto todas salen plegadas)
+  var paneles = {};        // est -> panel ya cargado
+  var vistaPrevia = null;  // clave en vista previa (efímera, no se guarda)
+  var datosPrevia = null;
+  var recienFijada = null; // clave recién fijada, para resaltarla al aparecer
+  var horaDatos = null;
+  var desfaseMs = 0;       // reloj del servidor - reloj del móvil
+
+  function leerFavoritos() {
+    try { var v = JSON.parse(localStorage.getItem(CLAVE)); if (Array.isArray(v)) return v; } catch (e) {}
+    return POR_DEFECTO.slice();
+  }
+  function guardarFavoritos() { try { localStorage.setItem(CLAVE, JSON.stringify(favoritos)); } catch (e) {} }
+
+  function claveDe(o) { return o.est + "|" + o.anden; }
+  function estDe(clave) { return clave.split("|")[0]; }
+  function andenDe(clave) { return clave.split("|")[1]; }
+  function dosDigitos(n) { return (n < 10 ? "0" : "") + n; }
+  function norm(s) {
+    return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function svgChincheta(fijo) {
+    return '<svg viewBox="0 0 24 24" width="17" height="17" fill="' + (fijo ? "currentColor" : "none") + '" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+  }
+  var SVG_LUPA = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>';
+  var SVG_CHINCHETA = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+  var SVG_FLECHA = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14"/><path d="M12 7l5 5-5 5"/></svg>';
+  // flecha estación -> destinación (trazo fino, cabeza proporcionada)
+  var SVG_FLECHA_OBJ = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12h15.5"/><path d="M13.5 6.5 19 12l-5.5 5.5"/></svg>';
+  // chevron de plegar (rota por CSS, no cambia de glifo)
+  var SVG_CHEV = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg>';
+  function pintaRelojes() {
+    var ahora = new Date(Date.now() + desfaseMs);
+    var txt = dosDigitos(ahora.getHours()) + ":" + dosDigitos(ahora.getMinutes());
+    var rs = document.querySelectorAll("[data-reloj]");
+    for (var i = 0; i < rs.length; i++) rs[i].textContent = txt;
+  }
+
+  // etiqueta del objeto: ESTACIÓN (estilo título) • destinación (estilo rótulo)
+  function etiquetaObj(o) {
+    var w = document.createElement("span"); w.className = "obj";
+    var e = document.createElement("span"); e.className = "obj__est"; e.textContent = o.nombre;
+    var sep = document.createElement("span"); sep.className = "obj__flecha"; sep.innerHTML = SVG_FLECHA_OBJ;
+    var s = document.createElement("span"); s.className = "obj__dest";
+    s.textContent = (o.destinos || []).join(" · ");
+    w.appendChild(e); w.appendChild(sep); w.appendChild(s);
+    return w;
+  }
+
+  // ----- buscador -----
+  function setBuscadorAbierto(abierto) {
+    resultados.hidden = !abierto;
+    document.body.classList.toggle("buscando", abierto);
+  }
+
+  function pintaResultados() {
+    if (vistaPrevia) { pintaPrevia(); return; }
+    var q = norm(input.value.trim());
+    if (!q) { setBuscadorAbierto(false); resultados.textContent = ""; return; }
+    var tope = objetos.filter(function (o) {
+      return norm(o.nombre + " " + (o.destinos || []).join(" ")).indexOf(q) !== -1;
+    });
+    var max = 8, lista = tope.slice(0, max);
+    resultados.textContent = "";
+    lista.forEach(function (o) {
+      var clave = claveDe(o);
+      var d = document.createElement("div"); d.className = "res";
+      var n = document.createElement("span"); n.className = "nombre"; n.appendChild(etiquetaObj(o));
+      var ya = favoritos.indexOf(clave) !== -1;
+      var add = document.createElement("button"); add.className = "pin" + (ya ? " pin--fijo" : ""); add.type = "button";
+      add.innerHTML = svgChincheta(ya);
+      add.disabled = ya;
+      add.setAttribute("aria-label", ya ? "Ya está fijada" : "Fijar");
+      add.addEventListener("click", function (ev) { ev.stopPropagation(); agregar(clave); });
+      d.appendChild(n); d.appendChild(add);
+      d.addEventListener("click", function (ev) { ev.stopPropagation(); verPrevia(clave); });
+      resultados.appendChild(d);
+    });
+    if (!lista.length) {
+      var h = document.createElement("div"); h.className = "res hint"; h.textContent = "Sin resultados";
+      resultados.appendChild(h);
+    } else if (tope.length > max) {
+      var h2 = document.createElement("div"); h2.className = "res hint";
+      h2.textContent = "Mostrando " + max + " de " + tope.length + " · escribe para afinar";
+      resultados.appendChild(h2);
+    }
+    setBuscadorAbierto(true);
+  }
+
+  // la vista previa se pinta DENTRO del buscador, no en la pantalla principal
+  function pintaPrevia() {
+    resultados.textContent = "";
+    if (datosPrevia) {
+      resultados.appendChild(pintaObjeto(vistaPrevia, datosPrevia, true));
+    } else {
+      var c = document.createElement("div"); c.className = "res hint"; c.textContent = "Cargando…";
+      resultados.appendChild(c);
+    }
+    setBuscadorAbierto(true);
+    arrancarMarquesinas(resultados);
+    pintaRelojes();
+  }
+
+  function agregar(clave) {
+    if (favoritos.indexOf(clave) === -1) {
+      favoritos.push(clave); guardarFavoritos();
+      if (clave === vistaPrevia) { vistaPrevia = null; datosPrevia = null; }
+      recienFijada = clave;
+      pinta();          // instantáneo (con loader si aún no hay datos)
+      cargar(false);    // refresca en segundo plano
+    }
+    input.value = ""; pintaResultados();
+  }
+
+  // --- vista previa efímera: ver un objeto sin guardarlo, dentro del buscador ---
+  function verPrevia(clave) {
+    if (favoritos.indexOf(clave) !== -1) { setBuscadorAbierto(false); return; }
+    vistaPrevia = clave;
+    datosPrevia = null;
+    pintaResultados();
+    cargarPrevia(false);
+  }
+  function cargarPrevia(force) {
+    if (!vistaPrevia) return;
+    var clave = vistaPrevia, est = estDe(clave);
+    fetch("/api/paneles?est=" + est + (force ? "&refresh=1" : ""), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (vistaPrevia !== clave) return;   // cambió mientras cargaba
+        datosPrevia = (d.paneles || [])[0] || null;
+        pintaResultados();
+      })
+      .catch(function () {});
+  }
+  function cerrarPrevia() { vistaPrevia = null; datosPrevia = null; pintaResultados(); }
+  function guardarPrevia(clave) {
+    if (favoritos.indexOf(clave) === -1) { favoritos.push(clave); guardarFavoritos(); }
+    if (datosPrevia && datosPrevia.id === estDe(clave)) paneles[estDe(clave)] = datosPrevia;  // ya lo tenemos
+    vistaPrevia = null; datosPrevia = null;
+    recienFijada = clave;
+    input.value = "";
+    setBuscadorAbierto(false);
+    pinta();
+    cargar(false);
+  }
+  function quitar(clave) {
+    favoritos = favoritos.filter(function (x) { return x !== clave; });
+    guardarFavoritos();
+    abiertos = abiertos.filter(function (k) { return k !== clave; });  // si la vuelves a fijar, sale plegada
+    pinta();          // instantáneo: desaparece
+    cargar(false);
+  }
+
+  // ----- panel LED -----
+  var VELOCIDAD = 34;        // píxeles por segundo de los destinos
+  var VELOCIDAD_RELOJ = 48;  // el reloj, un pelín más rápido
+  function ponerMarquesina(desti) {
+    var pista = desti.querySelector(".desti__pista");
+    if (!pista || desti.classList.contains("marquesina")) return;
+    var pieza = pista.firstElementChild;
+    var visible = desti.clientWidth, ancho = pieza.getBoundingClientRect().width;
+    if (!ancho || ancho <= visible + 1) return;   // cabe: quieto
+    pista.appendChild(pieza.cloneNode(true));
+    var sep = parseFloat(getComputedStyle(pista).columnGap) || 0;
+    var dist = ancho + sep;
+    desti.style.setProperty("--dist", dist.toFixed(1) + "px");
+    desti.style.setProperty("--dur", (dist / VELOCIDAD).toFixed(2) + "s");
+    desti.classList.add("marquesina");
+  }
+  // el reloj: uno solo, del borde derecho del panel al izquierdo (entre vueltas no se ve)
+  function arrancarReloj(fila) {
+    var des = fila.querySelector(".desti--reloj");
+    if (!des) return;
+    var pista = des.querySelector(".desti__pista");
+    var pieza = pista && pista.firstElementChild;
+    var ancho = pieza ? pieza.getBoundingClientRect().width : 0;
+    var visible = des.clientWidth;
+    if (!ancho || !visible) return;
+    des.style.setProperty("--desde", visible + "px");
+    des.style.setProperty("--hasta", (-ancho) + "px");
+    des.style.setProperty("--dur", ((visible + ancho) / VELOCIDAD_RELOJ).toFixed(2) + "s");
+  }
+  function arrancarMarquesinas(root) {
+    var ds = root.querySelectorAll(".desti");
+    for (var j = 0; j < ds.length; j++) {
+      if (!ds[j].classList.contains("desti--reloj")) ponerMarquesina(ds[j]);
+    }
+    var relojes = root.querySelectorAll(".fila--reloj");
+    for (var k = 0; k < relojes.length; k++) arrancarReloj(relojes[k]);
+  }
+
+  function fila(t) {
+    var d = document.createElement("div"); d.className = "fila" + (t.programado ? " fila--prog" : "");
+    var h = document.createElement("span"); h.className = "hora"; h.textContent = t.hora || "--:--";
+    var l = document.createElement("span"); l.className = "linia"; l.textContent = t.linea;
+    var des = document.createElement("span"); des.className = "desti";
+    var pista = document.createElement("span"); pista.className = "desti__pista";
+    var txt = document.createElement("span"); txt.textContent = (t.destino || "").toUpperCase();
+    pista.appendChild(txt); des.appendChild(pista);
+    d.appendChild(h); d.appendChild(l); d.appendChild(des);
+    return d;
+  }
+  function filaAviso(texto) {
+    var d = document.createElement("div"); d.className = "fila avis"; d.textContent = texto; return d;
+  }
+  // última fila de cada panel: el reloj, misma fuente y tamaño, desfilando
+  function filaReloj() {
+    var d = document.createElement("div"); d.className = "fila fila--reloj";
+    var des = document.createElement("span"); des.className = "desti desti--reloj";
+    var pista = document.createElement("span"); pista.className = "desti__pista";
+    var t = document.createElement("span"); t.setAttribute("data-reloj", ""); t.textContent = "--:--";
+    pista.appendChild(t); des.appendChild(pista); d.appendChild(des);
+    return d;
+  }
+  function pintaLed(s) {
+    var led = document.createElement("div"); led.className = "led";
+    var files = document.createElement("div"); files.className = "led__files";
+    if (s && s.trenes && s.trenes.length) {
+      s.trenes.forEach(function (t) { files.appendChild(fila(t)); });
+    } else {
+      files.appendChild(filaAviso("SIN PRÓXIMAS SALIDAS"));
+    }
+    files.appendChild(filaReloj());
+    led.appendChild(files);
+    if (s && s.programado) {     // las programadas se marcan; el vivo no lleva pie
+      var peu = document.createElement("div"); peu.className = "led__peu";
+      peu.textContent = (s.total || 0) + " programadas";
+      led.appendChild(peu);
+    }
+    return led;
+  }
+
+  function sentidoDe(p, anden) {
+    var ss = (p && p.sentidos) || [];
+    for (var i = 0; i < ss.length; i++) if (ss[i].anden === anden) return ss[i];
+    return null;
+  }
+
+  // una tarjeta = un objeto (estación • destinación); muestra SOLO ese andén
+  function pintaObjeto(clave, panelDado, previa) {
+    var o = porClave[clave] || { est: estDe(clave), nombre: "…", anden: andenDe(clave), destinos: [] };
+    var p = panelDado || paneles[o.est];
+
+    var sec = document.createElement("section");
+    sec.className = "est" + (previa ? " est--previa" : "");
+    sec.setAttribute("data-clave", clave);
+    if (!previa && clave === recienFijada) sec.classList.add("est--nueva");
+
+    var cab = document.createElement("div"); cab.className = "est__cab";
+    var toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "est__toggle";
+    var chev = document.createElement("span"); chev.className = "chev"; chev.innerHTML = SVG_CHEV;
+    toggle.appendChild(chev);
+    toggle.appendChild(etiquetaObj(o));
+    if (previa) {
+      var tag = document.createElement("span"); tag.className = "previa"; tag.textContent = "vista previa";
+      toggle.appendChild(tag);
+    }
+    cab.appendChild(toggle);
+
+    if (previa) {
+      // vista previa: chincheta para fijar y ✕ para cerrar
+      var btnGuardar = document.createElement("button"); btnGuardar.className = "pin";
+      btnGuardar.type = "button"; btnGuardar.innerHTML = svgChincheta(false);
+      btnGuardar.setAttribute("aria-label", "Fijar en favoritos");
+      btnGuardar.addEventListener("click", function (ev) { ev.stopPropagation(); guardarPrevia(clave); });
+      cab.appendChild(btnGuardar);
+
+      var btnCerrar = document.createElement("button"); btnCerrar.className = "est__quitar";
+      btnCerrar.type = "button"; btnCerrar.textContent = "✕";
+      btnCerrar.setAttribute("aria-label", "Cerrar vista previa");
+      btnCerrar.addEventListener("click", function (ev) { ev.stopPropagation(); cerrarPrevia(); });
+      cab.appendChild(btnCerrar);
+    } else {
+      // fijada: chincheta coloreada; al pulsarla, se desfija
+      var btnPin = document.createElement("button"); btnPin.className = "pin pin--fijo";
+      btnPin.type = "button"; btnPin.innerHTML = svgChincheta(true);
+      btnPin.setAttribute("aria-label", "Desfijar");
+      btnPin.addEventListener("click", function (ev) { ev.stopPropagation(); quitar(clave); });
+      cab.appendChild(btnPin);
+    }
+    sec.appendChild(cab);
+
+    var wrap = document.createElement("div"); wrap.className = "sentido";
+    if (!p) {
+      var l0 = document.createElement("div"); l0.className = "led"; l0.appendChild(filaAviso("CARGANDO…"));
+      wrap.appendChild(l0);
+    } else if (p.error) {
+      var l1 = document.createElement("div"); l1.className = "led"; l1.appendChild(filaAviso("SIN CONEXIÓN"));
+      wrap.appendChild(l1);
+    } else {
+      var s = sentidoDe(p, o.anden);
+      if (!s) {
+        var l2 = document.createElement("div"); l2.className = "led"; l2.appendChild(filaAviso("SIN SERVICIO"));
+        wrap.appendChild(l2);
+      } else {
+        wrap.appendChild(pintaLed(s));
+      }
+    }
+    sec.appendChild(wrap);
+
+    // plegar la tarjeta (solo las fijadas; la vista previa no se pliega)
+    if (previa) {
+      chev.style.display = "none";
+    } else {
+      (function () {
+        function aplicar() {
+          var abierta = abiertos.indexOf(clave) !== -1;
+          sec.classList.toggle("est--plegada", !abierta);
+          toggle.setAttribute("aria-expanded", abierta ? "true" : "false");
+        }
+        toggle.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          var i = abiertos.indexOf(clave);
+          if (i === -1) abiertos.push(clave); else abiertos.splice(i, 1);
+          aplicar();
+        });
+        aplicar();
+      })();
+    }
+    return sec;
+  }
+
+  function pintaVacio() {
+    var w = document.createElement("div"); w.className = "vacio";
+    var pasos = document.createElement("div"); pasos.className = "vacio__pasos";
+    var icoL = document.createElement("span"); icoL.className = "vacio__ico"; icoL.innerHTML = SVG_LUPA;
+    var flecha = document.createElement("span"); flecha.className = "vacio__flecha"; flecha.innerHTML = SVG_FLECHA;
+    var icoC = document.createElement("span"); icoC.className = "vacio__ico"; icoC.innerHTML = SVG_CHINCHETA;
+    pasos.appendChild(icoL); pasos.appendChild(flecha); pasos.appendChild(icoC);
+    var txt = document.createElement("p"); txt.className = "vacio__txt";
+    txt.textContent = "Busca una parada y fíjala con la chincheta";
+    w.appendChild(pasos); w.appendChild(txt);
+    return w;
+  }
+
+  function pinta() {
+    panel.textContent = "";
+    if (!favoritos.length) {
+      panel.appendChild(pintaVacio());
+      estado.textContent = "";
+      boton.hidden = true;
+      return;
+    }
+    favoritos.forEach(function (clave) { panel.appendChild(pintaObjeto(clave, null, false)); });
+    if (recienFijada) {
+      var nueva = panel.querySelector(".est--nueva");
+      if (nueva) nueva.scrollIntoView({ behavior: "smooth", block: "center" });
+      recienFijada = null;
+    }
+    arrancarMarquesinas(panel);
+    pintaRelojes();
+
+    var errores = [], vistos = {};
+    favoritos.forEach(function (clave) {
+      var p = paneles[estDe(clave)];
+      if (p && p.error && !vistos[p.id]) { vistos[p.id] = 1; errores.push(p); }
+    });
+    if (errores.length) {
+      estado.innerHTML = "<b>Atención:</b> no se pudo leer " +
+        errores.map(function (e) { return e.nombre; }).join(", ") + ". Pulsa Recargar.";
+    } else if (horaDatos) {
+      pintaEstadoPie();
+    }
+    boton.hidden = !horaDatos;   // el botón va con el label "Datos de las …"
+  }
+
+  function haceCuanto() {
+    if (!horaDatos) return "";
+    var s = Math.max(0, Math.round((Date.now() - horaDatos.getTime()) / 1000));
+    if (s < 5) return "ahora mismo";
+    if (s < 60) return "hace " + s + " s";
+    return "hace " + Math.floor(s / 60) + " min";
+  }
+  function haraHora(d) { return dosDigitos(d.getHours()) + ":" + dosDigitos(d.getMinutes()) + ":" + dosDigitos(d.getSeconds()); }
+  function pintaEstadoPie() {
+    if (!horaDatos) return;
+    estado.innerHTML = "Datos de las <b>" + haraHora(horaDatos) + "</b> · " + haceCuanto();
+  }
+
+  function estacionesFijadas() {
+    var out = [], v = {};
+    favoritos.forEach(function (c) { var e = estDe(c); if (!v[e]) { v[e] = 1; out.push(e); } });
+    return out;
+  }
+  function cargar(force) {
+    boton.disabled = true;
+    var ids = estacionesFijadas();
+    if (!ids.length) { pinta(); boton.disabled = false; return; }
+    var url = "/api/paneles?est=" + ids.join(",") + (force ? "&refresh=1" : "");
+    fetch(url, { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) {
+        (d.paneles || []).forEach(function (p) { paneles[p.id] = p; });
+        desfaseMs = Date.parse(d.generado) - Date.now();
+        horaDatos = new Date(Date.parse(d.generado));
+        pinta();
+      })
+      .catch(function (err) {
+        estado.innerHTML = "<b>Sin conexión</b> con el servidor (" + err.message + ")";
+        boton.hidden = !horaDatos;
+      })
+      .then(function () { boton.disabled = false; if (vistaPrevia) cargarPrevia(force); });
+  }
+
+  // migra favoritos del formato viejo (id de estación) al nuevo ("est|anden")
+  function migrarFavoritos() {
+    var out = [], vistos = {}, cambio = false;
+    favoritos.forEach(function (c) {
+      if (c.indexOf("|") === -1) {        // formato viejo: un id de estación
+        cambio = true;
+        objetos.forEach(function (o) {
+          var k = claveDe(o);
+          if (o.est === c && !vistos[k]) { vistos[k] = 1; out.push(k); }
+        });
+      } else if (!vistos[c]) { vistos[c] = 1; out.push(c); }
+    });
+    if (cambio) { favoritos = out; guardarFavoritos(); }
+  }
+  function depuraFavoritos() {
+    var validos = {};
+    objetos.forEach(function (o) { validos[claveDe(o)] = 1; });
+    favoritos = favoritos.filter(function (c) { return validos[c]; });
+    guardarFavoritos();
+  }
+
+  // ----- reordenar las tarjetas fijadas (pulsación larga + arrastre) -----
+  // Sirve con la tarjeta plegada o desplegada. El estado nuevo se guarda en
+  // localStorage (solo el orden; el plegado no se guarda).
+  var LARGO_MS = 380;     // tiempo de pulsación larga antes de "levantar" la tarjeta
+  var TOL_MOV = 10;       // si te mueves más de esto antes de tiempo, es scroll, no arrastre
+  var drag = null;
+  var bloquearClick = false;
+
+  // tras soltar un arrastre, se traga el clic que dispararía el plegar/desplegar
+  document.addEventListener("click", function (ev) {
+    if (bloquearClick) { ev.stopPropagation(); ev.preventDefault(); bloquearClick = false; }
+  }, true);
+
+  // mientras se arrastra, se anula el scroll de la página. El listener se añade
+  // solo al activar el arrastre (no antes) para no penalizar el scroll normal.
+  function evitarScrollArrastre(ev) { ev.preventDefault(); }
+  document.addEventListener("contextmenu", function (ev) {
+    if (drag && drag.activo) ev.preventDefault();
+  });
+
+  panel.addEventListener("pointerdown", function (ev) {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    var el = ev.target.closest && ev.target.closest(".est");
+    if (!el || el.classList.contains("est--previa")) return;
+    if (ev.target.closest("button.pin, .est__quitar")) return;   // los botones no arrastran
+    var rect = el.getBoundingClientRect();
+    drag = {
+      el: el, pointerId: ev.pointerId, startY: ev.clientY,
+      grabOffset: ev.clientY - rect.top, activo: false, timer: null
+    };
+    drag.timer = setTimeout(activarArrastre, LARGO_MS);
+    document.addEventListener("pointermove", alMoverArrastre);
+    document.addEventListener("pointerup", alSoltarArrastre);
+    document.addEventListener("pointercancel", alSoltarArrastre);
+  });
+
+  function activarArrastre() {
+    if (!drag) return;
+    drag.activo = true;
+    var el = drag.el;
+    el.style.position = "relative";
+    el.style.transition = "none";
+    el.classList.add("est--arrastrando");
+    document.body.classList.add("arrastrando");
+    document.addEventListener("touchmove", evitarScrollArrastre, { passive: false });
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+  }
+
+  function alMoverArrastre(ev) {
+    if (!drag || ev.pointerId !== drag.pointerId) return;
+    if (!drag.activo) {
+      if (Math.abs(ev.clientY - drag.startY) > TOL_MOV) cancelarArrastre();
+      return;
+    }
+    revisarOrdenArrastre(ev.clientY);
+    seguirArrastre(ev.clientY);
+  }
+
+  // la tarjeta sigue al dedo (base = posición de maquetación, inmune al transform)
+  function seguirArrastre(clientY) {
+    var base = panel.getBoundingClientRect().top + drag.el.offsetTop;
+    var ty = (clientY - drag.grabOffset) - base;
+    drag.el.style.transform = "translateY(" + ty + "px)";
+  }
+
+  function revisarOrdenArrastre(clientY) {
+    var el = drag.el;
+    var todos = Array.prototype.slice.call(panel.querySelectorAll(".est"));
+    var hermanos = todos.filter(function (e) { return e !== el; });
+    var yEnPanel = clientY - panel.getBoundingClientRect().top;
+    var destino = 0;
+    for (var i = 0; i < hermanos.length; i++) {
+      if (hermanos[i].offsetTop + hermanos[i].offsetHeight / 2 < yEnPanel) destino++;
+    }
+    if (destino === todos.indexOf(el)) return;
+    // FLIP: medir, mover en el DOM, y animar a las demás a su hueco nuevo
+    var antes = hermanos.map(function (h) { return h.offsetTop; });
+    if (destino >= hermanos.length) panel.appendChild(el);
+    else panel.insertBefore(el, hermanos[destino]);
+    hermanos.forEach(function (h, i) {
+      var d = antes[i] - h.offsetTop;
+      if (!d) return;
+      h.style.transition = "none";
+      h.style.transform = "translateY(" + d + "px)";
+      requestAnimationFrame(function () {
+        h.style.transition = "transform .18s ease";
+        h.style.transform = "";
+      });
+    });
+  }
+
+  function quitarEscuchasArrastre() {
+    document.removeEventListener("pointermove", alMoverArrastre);
+    document.removeEventListener("pointerup", alSoltarArrastre);
+    document.removeEventListener("pointercancel", alSoltarArrastre);
+    document.removeEventListener("touchmove", evitarScrollArrastre);
+  }
+  function cancelarArrastre() {
+    if (!drag) return;
+    clearTimeout(drag.timer);
+    quitarEscuchasArrastre();
+    drag = null;
+  }
+
+  function alSoltarArrastre(ev) {
+    if (!drag) return;
+    if (ev.pointerId !== undefined && ev.pointerId !== drag.pointerId) return;
+    clearTimeout(drag.timer);
+    quitarEscuchasArrastre();
+    if (!drag.activo) { drag = null; return; }
+    var el = drag.el;
+    el.style.transition = "transform .2s ease";
+    el.style.transform = "";
+    el.classList.remove("est--arrastrando");
+    document.body.classList.remove("arrastrando");
+    bloquearClick = true;
+    setTimeout(function () { bloquearClick = false; }, 500);
+    // el orden nuevo se lee del DOM y se guarda
+    var nuevo = Array.prototype.slice.call(panel.querySelectorAll(".est"))
+      .map(function (e) { return e.getAttribute("data-clave"); })
+      .filter(function (k) { return favoritos.indexOf(k) !== -1; });
+    favoritos.forEach(function (k) { if (nuevo.indexOf(k) === -1) nuevo.push(k); });
+    favoritos = nuevo;
+    guardarFavoritos();
+    drag = null;
+    setTimeout(function () { el.style.position = ""; el.style.transition = ""; }, 260);
+  }
+
+  boton.addEventListener("click", function () { cargar(true); });
+  input.addEventListener("input", function () {
+    if (vistaPrevia) { vistaPrevia = null; datosPrevia = null; }   // al escribir, se va la vista previa
+    pintaResultados();
+  });
+  input.addEventListener("focus", pintaResultados);
+  document.addEventListener("click", function (ev) {
+    if (!ev.target.closest(".buscador")) {
+      setBuscadorAbierto(false);
+      if (vistaPrevia) { vistaPrevia = null; datosPrevia = null; }   // al salir, vuelve a los favoritos
+    }
+  });
+
+  fetch("/api/objetos", { cache: "force-cache" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      objetos = d.objetos || [];
+      objetos.forEach(function (o) { porClave[claveDe(o)] = o; });
+      migrarFavoritos();
+      depuraFavoritos();
+    })
+    .catch(function () {})
+    .then(function () { cargar(false); });
+
+  setInterval(function () { if (horaDatos) pintaEstadoPie(); }, 1000);
+  setInterval(function () { if (horaDatos) pintaRelojes(); }, 1000);
+})();
+</script>
+</body>
+</html>

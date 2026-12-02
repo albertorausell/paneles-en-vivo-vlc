@@ -1,0 +1,17 @@
+# Entorno local / build
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Claves de firma: NUNCA al repositorio
+*.keystore
+*.jks
+*.p12
+keystore.properties
+keystore/
