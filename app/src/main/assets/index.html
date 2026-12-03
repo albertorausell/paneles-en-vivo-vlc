@@ -79,7 +79,7 @@
   button.recargar[disabled] { opacity: .5; }
   button.recargar[hidden] { display: none; }
 
-  /* ---------- buscador: filtra la lista (solo paradas) ---------- */
+  /* ---------- buscador: filtra la lista (solo por parada) ---------- */
   .buscador { position: sticky; top: 0; z-index: 15; width: 100%; padding: 6px 0 4px; background: var(--fosc); }
   .buscador input {
     width: 100%; min-height: 52px; padding: 0 14px 0 42px; border: 1px solid var(--borde);
@@ -119,7 +119,7 @@
     text-transform: uppercase; color: var(--gris);
   }
   .lista { display: flex; flex-direction: column; gap: 12px; }
-  /* el listado de todas las paradas sale recortado: se desvanece y aparece "Mostrar todas" */
+  /* el listado de todos los andenes sale recortado: se desvanece y aparece "Mostrar todos" */
   .lista--recortada { position: relative; }
   .lista--recortada::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--fade, 84px); pointer-events: none;
@@ -208,18 +208,18 @@
 
 <div class="buscador contenedor">
   <span class="lupa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></span>
-  <input id="q" type="search" placeholder="Buscar parada…" autocomplete="off" autocorrect="off" spellcheck="false">
+  <input id="q" type="search" placeholder="Buscar andén…" autocomplete="off" autocorrect="off" spellcheck="false">
 </div>
 
 <div id="panel" class="contenedor">
   <section class="seccion" id="secFijados" hidden>
-    <h2 class="rotulo">Fijadas</h2>
+    <h2 class="rotulo">Fijados</h2>
     <div class="lista" id="fijados"></div>
   </section>
   <section class="seccion" id="secTodos" hidden>
-    <h2 class="rotulo">Todas las paradas</h2>
+    <h2 class="rotulo">Todos los andenes</h2>
     <div class="lista" id="todos"></div>
-    <button class="mas" id="mas" type="button" hidden>Mostrar todas</button>
+    <button class="mas" id="mas" type="button" hidden>Mostrar todos</button>
   </section>
   <p class="sinres" id="sinres" hidden>Cargando…</p>
 </div>
@@ -478,7 +478,7 @@
     }
 
     sinres.hidden = !(visF.length === 0 && visT.length === 0);
-    sinres.textContent = objetos.length ? "Sin paradas que coincidan" : "Cargando…";
+    sinres.textContent = objetos.length ? "Sin andenes que coincidan" : "Cargando…";
 
     if (recienFijada) {
       var t = tarjetas[recienFijada];
@@ -741,7 +741,7 @@
     })
     .catch(function () {
       sinres.hidden = false;
-      sinres.textContent = "No se pudo cargar la lista de paradas";
+      sinres.textContent = "No se pudo cargar la lista de andenes";
     })
     .then(function () { cargar(false); });
 
