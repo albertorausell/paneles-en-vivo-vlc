@@ -44,7 +44,7 @@
   }
 
   .barra { display: flex; align-items: center; gap: 8px; }
-  .estado { font-size: .78rem; color: #7c848c; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
+  .estado { font-size: .9rem; color: #8b939b; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
   .estado b { color: #b9c2ca; font-weight: 600; }
   button.recargar {
     flex: 0 0 auto; margin-left: auto; width: 30px; height: 30px; padding: 0; border: 1px solid #33383d;
@@ -160,16 +160,6 @@
   @keyframes desfila { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--dist, 0px))); } }
   @media (prefers-reduced-motion: reduce) { .desti.marquesina .desti__pista { animation: none; } }
   .fila.avis { font-size: clamp(18px, 6vw, 24px); }
-  .fila--prog { color: rgba(255,157,31,.5); text-shadow: none; }
-  /* el reloj va en la última fila, misma fuente y tamaño: uno solo, que sale
-     por el borde derecho del panel y viaja hasta salir por el izquierdo */
-  .fila--reloj { justify-content: center; }
-  .desti--reloj .desti__pista { animation: desfilaReloj var(--dur, 12s) linear infinite; }
-  @keyframes desfilaReloj {
-    from { transform: translateX(var(--desde, 100%)); }
-    to   { transform: translateX(var(--hasta, -100%)); }
-  }
-  @media (prefers-reduced-motion: reduce) { .desti--reloj .desti__pista { animation: none; } }
   .led__peu { margin-top: 8px; text-align: right; font-size: 11px; color: rgba(255,157,31,.5); letter-spacing: .04em; }
   .creditos { margin: 18px 0 0; text-align: center; font-size: .68rem; letter-spacing: .06em;
               color: #4d545a; text-transform: uppercase; }
@@ -233,7 +223,6 @@
   var paneles = {};        // est -> panel ya cargado
   var recienFijada = null; // clave recién fijada, para resaltarla al aparecer
   var horaDatos = null;
-  var desfaseMs = 0;       // reloj del servidor - reloj del móvil
 
   function leerFavoritos() {
     try { var v = JSON.parse(localStorage.getItem(CLAVE)); if (Array.isArray(v)) return v; } catch (e) {}
@@ -257,13 +246,6 @@
   // chevron de plegar (rota por CSS, no cambia de glifo)
   var SVG_CHEV = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg>';
 
-  function pintaRelojes() {
-    var ahora = new Date(Date.now() + desfaseMs);
-    var txt = dosDigitos(ahora.getHours()) + ":" + dosDigitos(ahora.getMinutes());
-    var rs = document.querySelectorAll("[data-reloj]");
-    for (var i = 0; i < rs.length; i++) rs[i].textContent = txt;
-  }
-
   // etiqueta del objeto: ESTACIÓN (estilo título) -> destinación (estilo rótulo)
   function etiquetaObj(o) {
     var w = document.createElement("span"); w.className = "obj";
@@ -277,7 +259,6 @@
 
   // ----- panel LED -----
   var VELOCIDAD = 34;        // píxeles por segundo de los destinos
-  var VELOCIDAD_RELOJ = 48;  // el reloj, un pelín más rápido
   function ponerMarquesina(desti) {
     var pista = desti.querySelector(".desti__pista");
     if (!pista || desti.classList.contains("marquesina")) return;
@@ -291,30 +272,13 @@
     desti.style.setProperty("--dur", (dist / VELOCIDAD).toFixed(2) + "s");
     desti.classList.add("marquesina");
   }
-  // el reloj: uno solo, del borde derecho del panel al izquierdo (entre vueltas no se ve)
-  function arrancarReloj(fila) {
-    var des = fila.querySelector(".desti--reloj");
-    if (!des) return;
-    var pista = des.querySelector(".desti__pista");
-    var pieza = pista && pista.firstElementChild;
-    var ancho = pieza ? pieza.getBoundingClientRect().width : 0;
-    var visible = des.clientWidth;
-    if (!ancho || !visible) return;
-    des.style.setProperty("--desde", visible + "px");
-    des.style.setProperty("--hasta", (-ancho) + "px");
-    des.style.setProperty("--dur", ((visible + ancho) / VELOCIDAD_RELOJ).toFixed(2) + "s");
-  }
   function arrancarMarquesinas(root) {
     var ds = root.querySelectorAll(".desti");
-    for (var j = 0; j < ds.length; j++) {
-      if (!ds[j].classList.contains("desti--reloj")) ponerMarquesina(ds[j]);
-    }
-    var relojes = root.querySelectorAll(".fila--reloj");
-    for (var k = 0; k < relojes.length; k++) arrancarReloj(relojes[k]);
+    for (var j = 0; j < ds.length; j++) ponerMarquesina(ds[j]);
   }
 
   function fila(t) {
-    var d = document.createElement("div"); d.className = "fila" + (t.programado ? " fila--prog" : "");
+    var d = document.createElement("div"); d.className = "fila";
     var h = document.createElement("span"); h.className = "hora"; h.textContent = t.hora || "--:--";
     var l = document.createElement("span"); l.className = "linia"; l.textContent = t.linea;
     var des = document.createElement("span"); des.className = "desti";
@@ -327,15 +291,6 @@
   function filaAviso(texto) {
     var d = document.createElement("div"); d.className = "fila avis"; d.textContent = texto; return d;
   }
-  // última fila de cada panel: el reloj, misma fuente y tamaño, desfilando
-  function filaReloj() {
-    var d = document.createElement("div"); d.className = "fila fila--reloj";
-    var des = document.createElement("span"); des.className = "desti desti--reloj";
-    var pista = document.createElement("span"); pista.className = "desti__pista";
-    var t = document.createElement("span"); t.setAttribute("data-reloj", ""); t.textContent = "--:--";
-    pista.appendChild(t); des.appendChild(pista); d.appendChild(des);
-    return d;
-  }
   function pintaLed(s) {
     var led = document.createElement("div"); led.className = "led";
     var files = document.createElement("div"); files.className = "led__files";
@@ -344,7 +299,6 @@
     } else {
       files.appendChild(filaAviso("SIN PRÓXIMAS SALIDAS"));
     }
-    files.appendChild(filaReloj());
     led.appendChild(files);
     if (s && s.programado) {     // las programadas se marcan; el vivo no lleva pie
       var peu = document.createElement("div"); peu.className = "led__peu";
@@ -425,8 +379,8 @@
   }
 
   // ----- la lista: fijados (arriba, con su orden) y el resto (alfabético) -----
-  var LIMITE = 3;            // tarjetas que se enseñan antes de "Mostrar todas": 2 enteras
-                             // y la tercera asomando bajo el degradado
+  var LIMITE = 5;            // tarjetas que se enseñan antes de "Mostrar todas": 4 enteras
+                             // y la quinta asomando bajo el degradado
   var mostrarTodas = false;  // solo en memoria
 
   // lo que coincide "de verdad" va primero: la parada exacta, luego la que empieza
@@ -507,7 +461,6 @@
     }
 
     arrancarMarquesinas(panel);
-    pintaRelojes();
     actualizaEstado();
   }
 
@@ -568,12 +521,12 @@
     var ids = estacionesNecesarias();
     if (!ids.length) { pintarLista(); return; }
     boton.disabled = true;
-    var url = "/api/paneles?est=" + ids.join(",") + (force ? "&refresh=1" : "");
+    var url = "/api/paneles?est=" + ids.join(",") + (force ? "&refresh=1" : "") +
+              "&_=" + Date.now();   // corta la caché del WebView: si no, el sello de tiempo llega viejo
     fetch(url, { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (d) {
         (d.paneles || []).forEach(function (p) { paneles[p.id] = p; });
-        desfaseMs = Date.parse(d.generado) - Date.now();
         horaDatos = new Date(Date.parse(d.generado));
         pintarLista();
       })
@@ -762,7 +715,6 @@
     .then(function () { cargar(false); });
 
   setInterval(function () { if (horaDatos) pintaEstadoPie(); }, 1000);
-  setInterval(function () { if (horaDatos) pintaRelojes(); }, 1000);
 })();
 </script>
 </body>

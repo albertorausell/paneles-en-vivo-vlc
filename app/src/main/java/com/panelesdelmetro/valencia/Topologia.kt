@@ -183,12 +183,11 @@ object Topologia {
             val orden = Datos.LINEAS[l] ?: continue
             val i = orden.indexOf(nombre)
             if (i < 0) continue
-            val t: String? = when {
-                i + 1 < orden.size && vecinos.contains(orden[i + 1]) -> orden.last()
-                i - 1 >= 0 && vecinos.contains(orden[i - 1]) -> orden.first()
-                else -> null
-            }
-            if (t != null) out.add(l to t)
+            // los DOS lados: donde la via gira, los dos vecinos caen en el mismo
+            // anden y el panel sirve las dos direcciones (À Punt, Pont de Fusta,
+            // Cabanyal), asi que hay que listar los dos terminos.
+            if (i + 1 < orden.size && vecinos.contains(orden[i + 1])) out.add(l to orden.last())
+            if (i - 1 >= 0 && vecinos.contains(orden[i - 1])) out.add(l to orden.first())
         }
         return out
     }
