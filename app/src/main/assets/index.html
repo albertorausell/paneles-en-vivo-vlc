@@ -425,7 +425,8 @@
   }
 
   // ----- la lista: fijados (arriba, con su orden) y el resto (alfabético) -----
-  var LIMITE = 6;            // items que se enseñan antes de "Mostrar todas"
+  var LIMITE = 3;            // tarjetas que se enseñan antes de "Mostrar todas": 2 enteras
+                             // y la tercera asomando bajo el degradado
   var mostrarTodas = false;  // solo en memoria
 
   // lo que coincide "de verdad" va primero: la parada exacta, luego la que empieza
@@ -481,6 +482,15 @@
     mas.hidden = !recortada;
 
     visF.concat(visiblesT).forEach(function (o) { actualizarTarjeta(claveDe(o)); });
+
+    if (recortada) {
+      // el degradado tapa justo la tarjeta que asoma, así las de arriba se ven enteras
+      var asoma = contTodos.lastElementChild;
+      var alto = asoma
+        ? Math.round(contTodos.getBoundingClientRect().bottom - asoma.getBoundingClientRect().top)
+        : 0;
+      contTodos.style.setProperty("--fade", alto + "px");
+    }
 
     sinres.hidden = !(visF.length === 0 && visT.length === 0);
     sinres.textContent = objetos.length ? "Sin paradas que coincidan" : "Cargando…";
