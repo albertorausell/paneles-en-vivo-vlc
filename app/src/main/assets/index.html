@@ -86,6 +86,8 @@
   #panel { display: flex; flex-direction: column; gap: 12px; position: relative; }
   .seccion { display: flex; flex-direction: column; gap: 10px; }
   .seccion[hidden] { display: none; }
+  /* más aire entre el final de los fijados y el rótulo del otro listado */
+  #secFijados:not([hidden]) + #secTodos { margin-top: 14px; }
   .rotulo {
     margin: 2px 0 0; font-size: .68rem; font-weight: 700; letter-spacing: .16em;
     text-transform: uppercase; color: #6d757c;
@@ -94,8 +96,8 @@
   /* el listado de todas las paradas sale recortado: se desvanece y aparece "Mostrar todas" */
   .lista--recortada { position: relative; }
   .lista--recortada::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 84px; pointer-events: none;
-    background: linear-gradient(180deg, rgba(11,12,13,0), rgba(11,12,13,.9) 58%, var(--fosc));
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--fade, 84px); pointer-events: none;
+    background: linear-gradient(180deg, rgba(11,12,13,0), rgba(11,12,13,.75) 40%, var(--fosc));
   }
   .mas {
     width: 100%; min-height: 46px; border: 1px solid #2b3034; border-radius: 14px; background: #131619;
