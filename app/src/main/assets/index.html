@@ -82,13 +82,23 @@
   /* ---------- buscador: filtra la lista (solo por parada) ---------- */
   .buscador { position: sticky; top: 0; z-index: 15; width: 100%; padding: 6px 0 4px; background: var(--fosc); }
   .buscador input {
-    width: 100%; min-height: 52px; padding: 0 14px 0 42px; border: 1px solid var(--borde);
+    width: 100%; min-height: 52px; padding: 0 46px 0 42px; border: 1px solid var(--borde);
     border-radius: 14px; background: var(--tarjeta); color: var(--texto); font-size: 1rem; font-family: inherit;
     -webkit-user-select: text; user-select: text;   /* en el buscador sí se puede seleccionar */
   }
   .buscador input::placeholder { color: var(--gris); }
+  /* la X la ponemos nosotros: la nativa desaparece al perder el foco */
+  .buscador input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
   .buscador .lupa { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--gris); display: inline-flex; }
   .buscador .lupa svg { display: block; }
+  .buscador .limpiar {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+    background: none; color: var(--gris); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .buscador .limpiar:active { background: rgba(255,255,255,.08); }
+  .buscador .limpiar[hidden] { display: none; }
 
   /* ---------- botón chincheta (mismo estilo en todos los sitios) ---------- */
   .pin {
@@ -209,6 +219,9 @@
 <div class="buscador contenedor">
   <span class="lupa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></span>
   <input id="q" type="search" placeholder="Buscar andén…" autocomplete="off" autocorrect="off" spellcheck="false">
+  <button class="limpiar" id="limpiar" type="button" aria-label="Borrar" hidden>
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+  </button>
 </div>
 
 <div id="panel" class="contenedor">
@@ -234,6 +247,7 @@
   var POR_DEFECTO = ["41", "24"];      // Benimàmet y Pl. Espanya (se expanden a sus andenes)
 
   var input = document.getElementById("q");
+  var limpiar = document.getElementById("limpiar");
   var panel = document.getElementById("panel");
   var secFijados = document.getElementById("secFijados");
   var secTodos = document.getElementById("secTodos");
@@ -720,12 +734,23 @@
 
   boton.addEventListener("click", function () { cargar(true); });
   mas.addEventListener("click", function () { mostrarTodas = true; pintarLista(); });
+  // la X de borrar se ve siempre que haya texto, con foco o sin él
+  function actualizaLimpiar() { limpiar.hidden = input.value.length === 0; }
   input.addEventListener("input", function () {
+    actualizaLimpiar();
     window.scrollTo(0, 0);
     pintarLista();
   });
+  limpiar.addEventListener("click", function () {
+    input.value = "";
+    actualizaLimpiar();
+    window.scrollTo(0, 0);
+    pintarLista();
+    input.focus();
+  });
 
   pintarLista();   // arranca con "Cargando…"
+  actualizaLimpiar();
   fetch("/api/objetos", { cache: "force-cache" })
     .then(function (r) { return r.json(); })
     .then(function (d) {
