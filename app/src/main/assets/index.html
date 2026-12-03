@@ -30,11 +30,14 @@
           --texto:#e6e6e7;     /* títulos y nombres */
           --gris:#8a8f95;      /* rótulos, destinos y textos secundarios */ }
   * { box-sizing: border-box; }
+  button { touch-action: manipulation; }   /* sin zoom por doble toque ni retardo */
 
   html, body {
     margin: 0; padding: 0; background: var(--fosc); color: var(--texto);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;   /* sin recuadro al tocar */
+    -webkit-user-select: none; user-select: none;
   }
   body {
     padding: 14px 12px calc(28px + env(safe-area-inset-bottom));
@@ -81,6 +84,7 @@
   .buscador input {
     width: 100%; min-height: 52px; padding: 0 14px 0 42px; border: 1px solid var(--borde);
     border-radius: 14px; background: var(--tarjeta); color: var(--texto); font-size: 1rem; font-family: inherit;
+    -webkit-user-select: text; user-select: text;   /* en el buscador sí se puede seleccionar */
   }
   .buscador input::placeholder { color: var(--gris); }
   .buscador .lupa { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--gris); display: inline-flex; }
@@ -92,7 +96,6 @@
     min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px;
     background: none; color: var(--gris); cursor: pointer;
   }
-  .pin:active { background: rgba(255,255,255,.06); }
   .pin svg { display: block; }
   .pin--fijo { color: var(--ambar); }
 
