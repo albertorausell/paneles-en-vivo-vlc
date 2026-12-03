@@ -15,3 +15,6 @@ captures/
 *.p12
 keystore.properties
 keystore/
+
+# Nota interna de estado (no va al repo publico)
+ESTADO.md
