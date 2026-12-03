@@ -103,9 +103,6 @@
   }
   .mas:active { background: #1b2024; }
   .mas[hidden] { display: none; }
-  /* separador sutil entre los fijados y el resto */
-  .separador { height: 1px; margin: 2px 0; background: linear-gradient(90deg, transparent, #40484f 12%, #40484f 88%, transparent); }
-  .separador[hidden] { display: none; }
   .sinres { padding: 30px 10px; text-align: center; color: #6d757c; font-size: .85rem; }
   .sinres[hidden] { display: none; }
 
@@ -198,7 +195,6 @@
     <h2 class="rotulo">Fijadas</h2>
     <div class="lista" id="fijados"></div>
   </section>
-  <div class="separador" id="separador" hidden></div>
   <section class="seccion" id="secTodos" hidden>
     <h2 class="rotulo">Todas las paradas</h2>
     <div class="lista" id="todos"></div>
@@ -222,7 +218,6 @@
   var secTodos = document.getElementById("secTodos");
   var contFijados = document.getElementById("fijados");
   var contTodos = document.getElementById("todos");
-  var sep = document.getElementById("separador");
   var mas = document.getElementById("mas");
   var sinres = document.getElementById("sinres");
   var estado = document.getElementById("estado");
@@ -427,7 +422,7 @@
     t.wrap.appendChild(s ? pintaLed(s) : ledAviso("SIN SERVICIO"));
   }
 
-  // ----- la lista: fijados (arriba, con su orden) + separador + el resto (alfabético) -----
+  // ----- la lista: fijados (arriba, con su orden) y el resto (alfabético) -----
   var LIMITE = 6;            // items que se enseñan antes de "Mostrar todas"
   var mostrarTodas = false;  // solo en memoria
 
@@ -480,7 +475,6 @@
 
     secFijados.hidden = visF.length === 0;
     secTodos.hidden = visT.length === 0;
-    sep.hidden = !(visF.length && visT.length);   // con match solo en uno, fuera separador
     contTodos.classList.toggle("lista--recortada", recortada);
     mas.hidden = !recortada;
 
