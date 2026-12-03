@@ -43,15 +43,19 @@
   }
   .contenedor { width: 100%; max-width: 460px; }
 
+  .cabecera { text-align: left; }
+  .cab__fila { display: flex; align-items: flex-start; gap: 10px; }
+  .cab__titulos { flex: 1 1 auto; min-width: 0; }
+
   h1 {
-    font-size: .92rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
-    color: var(--texto); text-align: center; margin: 0 0 14px;
+    font-size: 1.55rem; font-weight: 800; letter-spacing: -.01em;
+    color: var(--texto); margin: 2px 0 0;
   }
 
   /* la chapa de "en vivo": punto ámbar + rótulo, como en el diseño */
   .envivo {
-    display: flex; align-items: center; justify-content: center; gap: 7px;
-    margin: 6px 0 8px; font-size: .68rem; font-weight: 700; letter-spacing: .18em;
+    display: flex; align-items: center; gap: 7px; margin: 0 0 5px;
+    font-size: .72rem; font-weight: 700; letter-spacing: .18em;
     text-transform: uppercase; color: var(--ambar);
   }
   .envivo .punto {
@@ -59,13 +63,12 @@
     box-shadow: 0 0 8px rgba(255,157,31,.75);
   }
 
-  .barra { display: flex; align-items: center; gap: 8px; }
-  .estado { font-size: .9rem; color: var(--gris); line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
+  .estado { margin-top: 14px; font-size: .85rem; color: var(--gris); line-height: 1.35; overflow-wrap: anywhere; }
   .estado b { color: var(--texto); font-weight: 600; }
   .estado .hace { color: var(--ambar); font-style: normal; }
   button.recargar {
-    flex: 0 0 auto; margin-left: auto; width: 30px; height: 30px; padding: 0; border: 1px solid var(--borde);
-    border-radius: 8px; background: var(--tarjeta); color: var(--texto); font-family: inherit;
+    flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border: 1px solid var(--borde);
+    border-radius: 13px; background: var(--tarjeta); color: var(--texto); font-family: inherit;
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
   }
   button.recargar svg { display: block; }
@@ -86,18 +89,21 @@
   /* ---------- botón chincheta (mismo estilo en todos los sitios) ---------- */
   .pin {
     flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
-    min-height: 34px; padding: 0 10px; border: 1px solid var(--borde); border-radius: 9px;
+    min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px;
     background: none; color: var(--gris); cursor: pointer;
   }
+  .pin:active { background: rgba(255,255,255,.06); }
   .pin svg { display: block; }
   .pin--fijo { color: var(--ambar); }
 
   /* ---------- etiqueta del objeto: ESTACIÓN -> destinación ---------- */
-  .obj { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; flex-wrap: wrap; }
-  .obj__est { font-size: 1rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--texto); }
-  .obj__flecha { color: #6b7278; display: inline-flex; align-self: center; }
+  .obj { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+  .obj__est { font-size: 1rem; font-weight: 700; color: var(--texto);
+              overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .obj__linea { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .obj__flecha { flex: 0 0 auto; color: var(--gris); display: inline-flex; align-self: center; }
   .obj__flecha svg { display: block; }
-  .obj__dest { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gris); font-weight: 600; }
+  .obj__dest { font-size: .8rem; color: var(--gris); min-width: 0; overflow-wrap: anywhere; }
 
   /* ---------- la lista ---------- */
   #panel { display: flex; flex-direction: column; gap: 12px; position: relative; }
@@ -126,7 +132,7 @@
   .sinres[hidden] { display: none; }
 
   /* ---------- tarjeta del objeto (estación -> destinación) ---------- */
-  .est { width: 100%; border: 1px solid var(--borde); border-radius: 16px; background: var(--tarjeta); padding: 10px 10px 14px;
+  .est { width: 100%; border: 1px solid var(--borde); border-radius: 16px; background: var(--tarjeta); padding: 9px 10px 11px;
          -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* la tarjeta que se está arrastrando: se levanta por encima de las demás */
   .est--arrastrando { z-index: 50; border-color: #3f484f; background: #1a1f27;
@@ -185,14 +191,16 @@
 <body>
 
 <div class="contenedor cabecera">
-  <div class="envivo"><span class="punto"></span>En vivo</div>
-  <h1>Paneles en vivo</h1>
-  <div class="barra">
-    <div class="estado" id="estado"></div>
+  <div class="cab__fila">
+    <div class="cab__titulos">
+      <div class="envivo"><span class="punto"></span>En vivo</div>
+      <h1>Paneles en vivo</h1>
+    </div>
     <button class="recargar" id="recargar" type="button" aria-label="Recargar" hidden>
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
     </button>
   </div>
+  <div class="estado" id="estado"></div>
 </div>
 
 <div class="buscador contenedor">
@@ -264,14 +272,16 @@
   // chevron de plegar (rota por CSS, no cambia de glifo)
   var SVG_CHEV = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg>';
 
-  // etiqueta del objeto: ESTACIÓN (estilo título) -> destinación (estilo rótulo)
+  // etiqueta del objeto: ESTACIÓN arriba y, debajo, -> destinaciones
   function etiquetaObj(o) {
     var w = document.createElement("span"); w.className = "obj";
     var e = document.createElement("span"); e.className = "obj__est"; e.textContent = o.nombre;
-    var sep2 = document.createElement("span"); sep2.className = "obj__flecha"; sep2.innerHTML = SVG_FLECHA_OBJ;
+    var linea = document.createElement("span"); linea.className = "obj__linea";
+    var f = document.createElement("span"); f.className = "obj__flecha"; f.innerHTML = SVG_FLECHA_OBJ;
     var s = document.createElement("span"); s.className = "obj__dest";
     s.textContent = (o.destinos || []).join(" · ");
-    w.appendChild(e); w.appendChild(sep2); w.appendChild(s);
+    linea.appendChild(f); linea.appendChild(s);
+    w.appendChild(e); w.appendChild(linea);
     return w;
   }
 
