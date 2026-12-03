@@ -45,7 +45,18 @@
 
   h1 {
     font-size: .92rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
-    color: var(--texto); text-align: center; margin: 6px 0 14px;
+    color: var(--texto); text-align: center; margin: 0 0 14px;
+  }
+
+  /* la chapa de "en vivo": punto ámbar + rótulo, como en el diseño */
+  .envivo {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    margin: 6px 0 8px; font-size: .68rem; font-weight: 700; letter-spacing: .18em;
+    text-transform: uppercase; color: var(--ambar);
+  }
+  .envivo .punto {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--ambar);
+    box-shadow: 0 0 8px rgba(255,157,31,.75);
   }
 
   .barra { display: flex; align-items: center; gap: 8px; }
@@ -174,6 +185,7 @@
 <body>
 
 <div class="contenedor cabecera">
+  <div class="envivo"><span class="punto"></span>En vivo</div>
   <h1>Paneles en vivo</h1>
   <div class="barra">
     <div class="estado" id="estado"></div>
