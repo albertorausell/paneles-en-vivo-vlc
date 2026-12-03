@@ -33,14 +33,14 @@
   }
   body {
     padding: 14px 12px calc(28px + env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
     min-height: 100vh;
   }
   .contenedor { width: 100%; max-width: 460px; }
 
   h1 {
     font-size: .92rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
-    color: #dfe5ea; text-align: center; margin: 6px 0 18px;
+    color: #dfe5ea; text-align: center; margin: 6px 0 14px;
   }
 
   .barra { display: flex; align-items: center; gap: 8px; }
@@ -56,8 +56,8 @@
   button.recargar[disabled] { opacity: .5; }
   button.recargar[hidden] { display: none; }
 
-  /* ---------- buscador ---------- */
-  .buscador { position: relative; width: 100%; }
+  /* ---------- buscador: filtra la lista (solo paradas) ---------- */
+  .buscador { position: sticky; top: 0; z-index: 15; width: 100%; padding: 6px 0 4px; background: var(--fosc); }
   .buscador input {
     width: 100%; min-height: 52px; padding: 0 14px 0 42px; border: 1px solid #2b3034;
     border-radius: 14px; background: #131619; color: #e8e8e8; font-size: 1rem; font-family: inherit;
@@ -65,18 +65,7 @@
   .buscador input::placeholder { color: #6d757c; }
   .buscador .lupa { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #6d757c; display: inline-flex; }
   .buscador .lupa svg { display: block; }
-  .resultados {
-    position: absolute; z-index: 20; left: 0; right: 0; top: 58px; background: #15191c;
-    border: 1px solid #2b3034; border-radius: 14px; overflow: hidden;
-    box-shadow: 0 14px 40px rgba(0,0,0,.6); max-height: 60vh; overflow-y: auto;
-  }
-  .resultados[hidden] { display: none; }
-  .res {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 13px 16px; border-bottom: 1px solid #212528; cursor: pointer;
-  }
-  .res:last-child { border-bottom: 0; }
-  .res .nombre { min-width: 0; }
+
   /* ---------- botón chincheta (mismo estilo en todos los sitios) ---------- */
   .pin {
     flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
@@ -85,24 +74,25 @@
   }
   .pin svg { display: block; }
   .pin--fijo { color: #c8d0d6; }
-  .pin[disabled] { cursor: default; }
-  .res.hint { color: #6d757c; font-size: .8rem; justify-content: flex-start; }
-  /* la tarjeta de la vista previa, dentro del desplegable */
-  .resultados .est { border: 0; border-radius: 0; background: transparent; padding: 6px 10px 10px; }
 
-  /* ---------- etiqueta del objeto: ESTACIÓN • destinación ---------- */
+  /* ---------- etiqueta del objeto: ESTACIÓN -> destinación ---------- */
   .obj { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; flex-wrap: wrap; }
   .obj__est { font-size: 1rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #c8d0d6; }
   .obj__flecha { color: #5b636a; display: inline-flex; align-self: center; }
   .obj__flecha svg { display: block; }
   .obj__dest { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: #7c848c; font-weight: 600; }
 
-  /* al abrir el buscador, el fondo se atenúa */
-  #panel, .cabecera { transition: opacity .15s ease; }
-  body.buscando #panel, body.buscando .cabecera { opacity: .28; pointer-events: none; }
-
-  /* ---------- tarjeta del objeto (estación • destinación) ---------- */
+  /* ---------- la lista ---------- */
   #panel { display: flex; flex-direction: column; gap: 12px; position: relative; }
+  #fijados, #todos { display: flex; flex-direction: column; gap: 12px; }
+  #fijados[hidden], #todos[hidden] { display: none; }
+  /* separador sutil entre los fijados y el resto */
+  .separador { height: 1px; margin: 2px 0; background: linear-gradient(90deg, transparent, #40484f 12%, #40484f 88%, transparent); }
+  .separador[hidden] { display: none; }
+  .sinres { padding: 30px 10px; text-align: center; color: #6d757c; font-size: .85rem; }
+  .sinres[hidden] { display: none; }
+
+  /* ---------- tarjeta del objeto (estación -> destinación) ---------- */
   .est { width: 100%; border: 1px solid #1c2023; border-radius: 16px; background: #0e1113; padding: 10px 10px 14px;
          -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* la tarjeta que se está arrastrando: se levanta por encima de las demás */
@@ -114,13 +104,7 @@
     0%   { border-color: var(--ambar); box-shadow: 0 0 0 0 rgba(255,157,31,.55); }
     100% { border-color: #1c2023; box-shadow: 0 0 0 18px rgba(255,157,31,0); }
   }
-  .est--previa { border-style: dashed; border-color: #3a4247; }
-  .previa {
-    font-size: .6rem; letter-spacing: .16em; text-transform: uppercase; color: #7c848c;
-    border: 1px solid #33383d; border-radius: 6px; padding: 2px 6px; white-space: nowrap;
-  }
-  .est__cab { display: flex; align-items: center; gap: 8px; padding: 4px 4px 10px; }
-  .est__quitar { color: #5b636a; font-size: 1.1rem; background: none; border: 0; padding: 4px 8px; cursor: pointer; }
+  .est__cab { display: flex; align-items: center; gap: 8px; padding: 4px 4px 0; }
   .est__toggle {
     flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0;
     background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; text-align: left;
@@ -130,19 +114,8 @@
   .est__toggle .chev svg { display: block; }
   .est--plegada .est__toggle .chev { transform: rotate(-90deg); }
   .est--plegada .sentido { display: none; }
-  /* mensaje de ayuda cuando no hay nada fijado: instrucciones en dibujos */
-  .vacio {
-    min-height: 52vh; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 14px; padding: 10px; text-align: center;
-  }
-  .vacio__pasos { display: flex; align-items: center; gap: 16px; color: #4a5157; }
-  .vacio__ico { display: inline-flex; }
-  .vacio__flecha { color: #454b50; display: inline-flex; }
-  .vacio__flecha svg { display: block; }
-  .vacio__txt { margin: 0; max-width: 230px; font-size: .8rem; line-height: 1.5; color: #666d73; }
-
-  /* ---------- sentido / andén ---------- */
-  .sentido { margin-top: 2px; }
+  .est--plegada .est__cab { padding-bottom: 4px; }
+  .sentido { margin-top: 10px; }
 
   /* ---------- el panel LED ---------- */
   .led {
@@ -191,7 +164,7 @@
 <div class="contenedor cabecera">
   <h1>Paneles en vivo</h1>
   <div class="barra">
-    <div class="estado" id="estado">Cargando…</div>
+    <div class="estado" id="estado"></div>
     <button class="recargar" id="recargar" type="button" aria-label="Recargar" hidden>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
     </button>
@@ -200,11 +173,15 @@
 
 <div class="buscador contenedor">
   <span class="lupa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></span>
-  <input id="q" type="search" placeholder="Buscar parada o destinación…" autocomplete="off" autocorrect="off" spellcheck="false">
-  <div class="resultados" id="resultados" hidden></div>
+  <input id="q" type="search" placeholder="Buscar parada…" autocomplete="off" autocorrect="off" spellcheck="false">
 </div>
 
-<div id="panel" class="contenedor"></div>
+<div id="panel" class="contenedor">
+  <div id="fijados"></div>
+  <div class="separador" id="separador" hidden></div>
+  <div id="todos"></div>
+  <p class="sinres" id="sinres" hidden>Cargando…</p>
+</div>
 
 <p class="creditos">Datos: FGV · Coordenadas: © OpenStreetMap</p>
 
@@ -212,23 +189,24 @@
 (function () {
   "use strict";
 
-  var CLAVE = "mv_favoritos";          // ahora: claves "est|anden"
+  var CLAVE = "mv_favoritos";          // claves "est|anden"
   var POR_DEFECTO = ["41", "24"];      // Benimàmet y Pl. Espanya (se expanden a sus andenes)
 
   var input = document.getElementById("q");
-  var resultados = document.getElementById("resultados");
   var panel = document.getElementById("panel");
+  var contFijados = document.getElementById("fijados");
+  var contTodos = document.getElementById("todos");
+  var sep = document.getElementById("separador");
+  var sinres = document.getElementById("sinres");
   var estado = document.getElementById("estado");
   var boton = document.getElementById("recargar");
 
-  var objetos = [];        // [{est, nombre, anden, destinos:[]}]
+  var objetos = [];        // [{est, nombre, anden, destinos:[]}] en orden alfabético
   var porClave = {};       // "est|anden" -> objeto
-  var favoritos = leerFavoritos();    // ["25|c0-NW", ...]
-  var abiertos = [];       // tarjetas desplegadas por el usuario: solo en memoria,
-                           // no se guarda (por defecto todas salen plegadas)
+  var tarjetas = {};       // "est|anden" -> {el, toggle, pin, wrap, o}
+  var favoritos = leerFavoritos();    // ["25|c0-NW", ...] el orden es el de los fijados
+  var abiertos = [];       // tarjetas desplegadas por el usuario: solo en memoria
   var paneles = {};        // est -> panel ya cargado
-  var vistaPrevia = null;  // clave en vista previa (efímera, no se guarda)
-  var datosPrevia = null;
   var recienFijada = null; // clave recién fijada, para resaltarla al aparecer
   var horaDatos = null;
   var desfaseMs = 0;       // reloj del servidor - reloj del móvil
@@ -241,7 +219,6 @@
 
   function claveDe(o) { return o.est + "|" + o.anden; }
   function estDe(clave) { return clave.split("|")[0]; }
-  function andenDe(clave) { return clave.split("|")[1]; }
   function dosDigitos(n) { return (n < 10 ? "0" : "") + n; }
   function norm(s) {
     return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -251,13 +228,11 @@
       'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
   }
-  var SVG_LUPA = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>';
-  var SVG_CHINCHETA = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
-  var SVG_FLECHA = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14"/><path d="M12 7l5 5-5 5"/></svg>';
   // flecha estación -> destinación (trazo fino, cabeza proporcionada)
   var SVG_FLECHA_OBJ = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12h15.5"/><path d="M13.5 6.5 19 12l-5.5 5.5"/></svg>';
   // chevron de plegar (rota por CSS, no cambia de glifo)
   var SVG_CHEV = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg>';
+
   function pintaRelojes() {
     var ahora = new Date(Date.now() + desfaseMs);
     var txt = dosDigitos(ahora.getHours()) + ":" + dosDigitos(ahora.getMinutes());
@@ -265,119 +240,15 @@
     for (var i = 0; i < rs.length; i++) rs[i].textContent = txt;
   }
 
-  // etiqueta del objeto: ESTACIÓN (estilo título) • destinación (estilo rótulo)
+  // etiqueta del objeto: ESTACIÓN (estilo título) -> destinación (estilo rótulo)
   function etiquetaObj(o) {
     var w = document.createElement("span"); w.className = "obj";
     var e = document.createElement("span"); e.className = "obj__est"; e.textContent = o.nombre;
-    var sep = document.createElement("span"); sep.className = "obj__flecha"; sep.innerHTML = SVG_FLECHA_OBJ;
+    var sep2 = document.createElement("span"); sep2.className = "obj__flecha"; sep2.innerHTML = SVG_FLECHA_OBJ;
     var s = document.createElement("span"); s.className = "obj__dest";
     s.textContent = (o.destinos || []).join(" · ");
-    w.appendChild(e); w.appendChild(sep); w.appendChild(s);
+    w.appendChild(e); w.appendChild(sep2); w.appendChild(s);
     return w;
-  }
-
-  // ----- buscador -----
-  function setBuscadorAbierto(abierto) {
-    resultados.hidden = !abierto;
-    document.body.classList.toggle("buscando", abierto);
-  }
-
-  function pintaResultados() {
-    if (vistaPrevia) { pintaPrevia(); return; }
-    var q = norm(input.value.trim());
-    if (!q) { setBuscadorAbierto(false); resultados.textContent = ""; return; }
-    var tope = objetos.filter(function (o) {
-      return norm(o.nombre + " " + (o.destinos || []).join(" ")).indexOf(q) !== -1;
-    });
-    var max = 8, lista = tope.slice(0, max);
-    resultados.textContent = "";
-    lista.forEach(function (o) {
-      var clave = claveDe(o);
-      var d = document.createElement("div"); d.className = "res";
-      var n = document.createElement("span"); n.className = "nombre"; n.appendChild(etiquetaObj(o));
-      var ya = favoritos.indexOf(clave) !== -1;
-      var add = document.createElement("button"); add.className = "pin" + (ya ? " pin--fijo" : ""); add.type = "button";
-      add.innerHTML = svgChincheta(ya);
-      add.disabled = ya;
-      add.setAttribute("aria-label", ya ? "Ya está fijada" : "Fijar");
-      add.addEventListener("click", function (ev) { ev.stopPropagation(); agregar(clave); });
-      d.appendChild(n); d.appendChild(add);
-      d.addEventListener("click", function (ev) { ev.stopPropagation(); verPrevia(clave); });
-      resultados.appendChild(d);
-    });
-    if (!lista.length) {
-      var h = document.createElement("div"); h.className = "res hint"; h.textContent = "Sin resultados";
-      resultados.appendChild(h);
-    } else if (tope.length > max) {
-      var h2 = document.createElement("div"); h2.className = "res hint";
-      h2.textContent = "Mostrando " + max + " de " + tope.length + " · escribe para afinar";
-      resultados.appendChild(h2);
-    }
-    setBuscadorAbierto(true);
-  }
-
-  // la vista previa se pinta DENTRO del buscador, no en la pantalla principal
-  function pintaPrevia() {
-    resultados.textContent = "";
-    if (datosPrevia) {
-      resultados.appendChild(pintaObjeto(vistaPrevia, datosPrevia, true));
-    } else {
-      var c = document.createElement("div"); c.className = "res hint"; c.textContent = "Cargando…";
-      resultados.appendChild(c);
-    }
-    setBuscadorAbierto(true);
-    arrancarMarquesinas(resultados);
-    pintaRelojes();
-  }
-
-  function agregar(clave) {
-    if (favoritos.indexOf(clave) === -1) {
-      favoritos.push(clave); guardarFavoritos();
-      if (clave === vistaPrevia) { vistaPrevia = null; datosPrevia = null; }
-      recienFijada = clave;
-      pinta();          // instantáneo (con loader si aún no hay datos)
-      cargar(false);    // refresca en segundo plano
-    }
-    input.value = ""; pintaResultados();
-  }
-
-  // --- vista previa efímera: ver un objeto sin guardarlo, dentro del buscador ---
-  function verPrevia(clave) {
-    if (favoritos.indexOf(clave) !== -1) { setBuscadorAbierto(false); return; }
-    vistaPrevia = clave;
-    datosPrevia = null;
-    pintaResultados();
-    cargarPrevia(false);
-  }
-  function cargarPrevia(force) {
-    if (!vistaPrevia) return;
-    var clave = vistaPrevia, est = estDe(clave);
-    fetch("/api/paneles?est=" + est + (force ? "&refresh=1" : ""), { cache: "no-store" })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (vistaPrevia !== clave) return;   // cambió mientras cargaba
-        datosPrevia = (d.paneles || [])[0] || null;
-        pintaResultados();
-      })
-      .catch(function () {});
-  }
-  function cerrarPrevia() { vistaPrevia = null; datosPrevia = null; pintaResultados(); }
-  function guardarPrevia(clave) {
-    if (favoritos.indexOf(clave) === -1) { favoritos.push(clave); guardarFavoritos(); }
-    if (datosPrevia && datosPrevia.id === estDe(clave)) paneles[estDe(clave)] = datosPrevia;  // ya lo tenemos
-    vistaPrevia = null; datosPrevia = null;
-    recienFijada = clave;
-    input.value = "";
-    setBuscadorAbierto(false);
-    pinta();
-    cargar(false);
-  }
-  function quitar(clave) {
-    favoritos = favoritos.filter(function (x) { return x !== clave; });
-    guardarFavoritos();
-    abiertos = abiertos.filter(function (k) { return k !== clave; });  // si la vuelves a fijar, sale plegada
-    pinta();          // instantáneo: desaparece
-    cargar(false);
   }
 
   // ----- panel LED -----
@@ -390,8 +261,8 @@
     var visible = desti.clientWidth, ancho = pieza.getBoundingClientRect().width;
     if (!ancho || ancho <= visible + 1) return;   // cabe: quieto
     pista.appendChild(pieza.cloneNode(true));
-    var sep = parseFloat(getComputedStyle(pista).columnGap) || 0;
-    var dist = ancho + sep;
+    var sepGap = parseFloat(getComputedStyle(pista).columnGap) || 0;
+    var dist = ancho + sepGap;
     desti.style.setProperty("--dist", dist.toFixed(1) + "px");
     desti.style.setProperty("--dur", (dist / VELOCIDAD).toFixed(2) + "s");
     desti.classList.add("marquesina");
@@ -458,130 +329,154 @@
     }
     return led;
   }
-
+  function ledAviso(texto) {
+    var led = document.createElement("div"); led.className = "led";
+    led.appendChild(filaAviso(texto));
+    return led;
+  }
   function sentidoDe(p, anden) {
     var ss = (p && p.sentidos) || [];
     for (var i = 0; i < ss.length; i++) if (ss[i].anden === anden) return ss[i];
     return null;
   }
 
-  // una tarjeta = un objeto (estación • destinación); muestra SOLO ese andén
-  function pintaObjeto(clave, panelDado, previa) {
-    var o = porClave[clave] || { est: estDe(clave), nombre: "…", anden: andenDe(clave), destinos: [] };
-    var p = panelDado || paneles[o.est];
-
+  // ----- tarjetas: una por par estación -> destinación -----
+  function crearTarjeta(o) {
+    var clave = claveDe(o);
     var sec = document.createElement("section");
-    sec.className = "est" + (previa ? " est--previa" : "");
+    sec.className = "est est--plegada";
     sec.setAttribute("data-clave", clave);
-    if (!previa && clave === recienFijada) sec.classList.add("est--nueva");
 
     var cab = document.createElement("div"); cab.className = "est__cab";
     var toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "est__toggle";
+    toggle.setAttribute("aria-expanded", "false");
     var chev = document.createElement("span"); chev.className = "chev"; chev.innerHTML = SVG_CHEV;
     toggle.appendChild(chev);
     toggle.appendChild(etiquetaObj(o));
-    if (previa) {
-      var tag = document.createElement("span"); tag.className = "previa"; tag.textContent = "vista previa";
-      toggle.appendChild(tag);
-    }
     cab.appendChild(toggle);
 
-    if (previa) {
-      // vista previa: chincheta para fijar y ✕ para cerrar
-      var btnGuardar = document.createElement("button"); btnGuardar.className = "pin";
-      btnGuardar.type = "button"; btnGuardar.innerHTML = svgChincheta(false);
-      btnGuardar.setAttribute("aria-label", "Fijar en favoritos");
-      btnGuardar.addEventListener("click", function (ev) { ev.stopPropagation(); guardarPrevia(clave); });
-      cab.appendChild(btnGuardar);
-
-      var btnCerrar = document.createElement("button"); btnCerrar.className = "est__quitar";
-      btnCerrar.type = "button"; btnCerrar.textContent = "✕";
-      btnCerrar.setAttribute("aria-label", "Cerrar vista previa");
-      btnCerrar.addEventListener("click", function (ev) { ev.stopPropagation(); cerrarPrevia(); });
-      cab.appendChild(btnCerrar);
-    } else {
-      // fijada: chincheta coloreada; al pulsarla, se desfija
-      var btnPin = document.createElement("button"); btnPin.className = "pin pin--fijo";
-      btnPin.type = "button"; btnPin.innerHTML = svgChincheta(true);
-      btnPin.setAttribute("aria-label", "Desfijar");
-      btnPin.addEventListener("click", function (ev) { ev.stopPropagation(); quitar(clave); });
-      cab.appendChild(btnPin);
-    }
+    var pin = document.createElement("button"); pin.type = "button"; pin.className = "pin";
+    cab.appendChild(pin);
     sec.appendChild(cab);
 
     var wrap = document.createElement("div"); wrap.className = "sentido";
-    if (!p) {
-      var l0 = document.createElement("div"); l0.className = "led"; l0.appendChild(filaAviso("CARGANDO…"));
-      wrap.appendChild(l0);
-    } else if (p.error) {
-      var l1 = document.createElement("div"); l1.className = "led"; l1.appendChild(filaAviso("SIN CONEXIÓN"));
-      wrap.appendChild(l1);
-    } else {
-      var s = sentidoDe(p, o.anden);
-      if (!s) {
-        var l2 = document.createElement("div"); l2.className = "led"; l2.appendChild(filaAviso("SIN SERVICIO"));
-        wrap.appendChild(l2);
-      } else {
-        wrap.appendChild(pintaLed(s));
-      }
-    }
     sec.appendChild(wrap);
 
-    // plegar la tarjeta (solo las fijadas; la vista previa no se pliega)
-    if (previa) {
-      chev.style.display = "none";
-    } else {
-      (function () {
-        function aplicar() {
-          var abierta = abiertos.indexOf(clave) !== -1;
-          sec.classList.toggle("est--plegada", !abierta);
-          toggle.setAttribute("aria-expanded", abierta ? "true" : "false");
-        }
-        toggle.addEventListener("click", function (ev) {
-          ev.stopPropagation();
-          var i = abiertos.indexOf(clave);
-          if (i === -1) abiertos.push(clave); else abiertos.splice(i, 1);
-          aplicar();
-        });
-        aplicar();
-      })();
-    }
-    return sec;
+    var t = { el: sec, toggle: toggle, pin: pin, wrap: wrap, o: o };
+    tarjetas[clave] = t;
+
+    toggle.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      var i = abiertos.indexOf(clave);
+      if (i === -1) abiertos.push(clave); else abiertos.splice(i, 1);
+      actualizarTarjeta(clave);
+      if (abiertos.indexOf(clave) !== -1) {
+        arrancarMarquesinas(wrap);
+        if (!paneles[o.est]) cargar(false);   // aún no tenemos ese andén
+      }
+    });
+    pin.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (favoritos.indexOf(clave) !== -1) quitar(clave); else agregar(clave);
+    });
+    return t;
   }
 
-  function pintaVacio() {
-    var w = document.createElement("div"); w.className = "vacio";
-    var pasos = document.createElement("div"); pasos.className = "vacio__pasos";
-    var icoL = document.createElement("span"); icoL.className = "vacio__ico"; icoL.innerHTML = SVG_LUPA;
-    var flecha = document.createElement("span"); flecha.className = "vacio__flecha"; flecha.innerHTML = SVG_FLECHA;
-    var icoC = document.createElement("span"); icoC.className = "vacio__ico"; icoC.innerHTML = SVG_CHINCHETA;
-    pasos.appendChild(icoL); pasos.appendChild(flecha); pasos.appendChild(icoC);
-    var txt = document.createElement("p"); txt.className = "vacio__txt";
-    txt.textContent = "Busca una parada y fíjala con la chincheta";
-    w.appendChild(pasos); w.appendChild(txt);
-    return w;
+  function actualizarTarjeta(clave) {
+    var t = tarjetas[clave]; if (!t) return;
+    var fijo = favoritos.indexOf(clave) !== -1;
+    var abierta = abiertos.indexOf(clave) !== -1;
+    t.el.classList.toggle("est--plegada", !abierta);
+    t.toggle.setAttribute("aria-expanded", abierta ? "true" : "false");
+    t.pin.className = "pin" + (fijo ? " pin--fijo" : "");
+    t.pin.innerHTML = svgChincheta(fijo);
+    t.pin.setAttribute("aria-label", fijo ? "Desfijar" : "Fijar");
+    t.wrap.textContent = "";
+    if (!abierta) return;
+    var o = t.o, p = paneles[o.est];
+    if (!p) { t.wrap.appendChild(ledAviso("CARGANDO…")); return; }
+    if (p.error) { t.wrap.appendChild(ledAviso("SIN CONEXIÓN")); return; }
+    var s = sentidoDe(p, o.anden);
+    t.wrap.appendChild(s ? pintaLed(s) : ledAviso("SIN SERVICIO"));
   }
 
-  function pinta() {
-    panel.textContent = "";
-    if (!favoritos.length) {
-      panel.appendChild(pintaVacio());
-      estado.textContent = "";
-      boton.hidden = true;
-      return;
-    }
-    favoritos.forEach(function (clave) { panel.appendChild(pintaObjeto(clave, null, false)); });
+  // ----- la lista: fijados (arriba, con su orden) + separador + el resto (alfabético) -----
+  function pintarLista() {
+    var q = norm(input.value.trim());
+    function coincide(o) { return !q || norm(o.nombre).indexOf(q) !== -1; }
+
+    var visF = [], visT = [];
+    favoritos.forEach(function (k) {
+      var o = porClave[k];
+      if (o && coincide(o)) visF.push(o);
+    });
+    objetos.forEach(function (o) {
+      if (favoritos.indexOf(claveDe(o)) === -1 && coincide(o)) visT.push(o);
+    });
+
+    visF.forEach(function (o) { if (!tarjetas[claveDe(o)]) crearTarjeta(o); });
+    visT.forEach(function (o) { if (!tarjetas[claveDe(o)]) crearTarjeta(o); });
+
+    // se vacían los dos contenedores y se vuelven a colocar las visibles (los nodos
+    // siguen vivos en `tarjetas`, así que no se pierden sus escuchas)
+    contFijados.textContent = "";
+    contTodos.textContent = "";
+    visF.forEach(function (o) { contFijados.appendChild(tarjetas[claveDe(o)].el); });
+    visT.forEach(function (o) { contTodos.appendChild(tarjetas[claveDe(o)].el); });
+
+    contFijados.hidden = visF.length === 0;
+    contTodos.hidden = visT.length === 0;
+    sep.hidden = !(visF.length && visT.length);   // con match solo en uno, fuera separador
+
+    visF.concat(visT).forEach(function (o) { actualizarTarjeta(claveDe(o)); });
+
+    sinres.hidden = !(visF.length === 0 && visT.length === 0);
+    sinres.textContent = objetos.length ? "Sin paradas que coincidan" : "Cargando…";
+
     if (recienFijada) {
-      var nueva = panel.querySelector(".est--nueva");
-      if (nueva) nueva.scrollIntoView({ behavior: "smooth", block: "center" });
+      var t = tarjetas[recienFijada];
+      if (t) {
+        var el = t.el;
+        el.classList.add("est--nueva");
+        setTimeout(function () { el.classList.remove("est--nueva"); }, 1600);
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
       recienFijada = null;
     }
+
     arrancarMarquesinas(panel);
     pintaRelojes();
+    actualizaEstado();
+  }
 
+  // ----- fijar / desfijar -----
+  function agregar(clave) {
+    if (favoritos.indexOf(clave) !== -1) return;
+    favoritos.push(clave);
+    guardarFavoritos();
+    recienFijada = clave;
+    pintarLista();       // instantáneo (con loader si aún no hay datos)
+    cargar(false);       // refresca en segundo plano
+  }
+  function quitar(clave) {
+    favoritos = favoritos.filter(function (x) { return x !== clave; });
+    guardarFavoritos();
+    abiertos = abiertos.filter(function (k) { return k !== clave; });  // si la vuelves a fijar, sale plegada
+    pintarLista();       // instantáneo: se va al listado alfabético
+  }
+
+  // ----- datos -----
+  function estacionesNecesarias() {
+    var v = {}, out = [];
+    function add(k) { var e = estDe(k); if (!v[e]) { v[e] = 1; out.push(e); } }
+    favoritos.forEach(add);
+    abiertos.forEach(add);
+    return out;
+  }
+  function actualizaEstado() {
     var errores = [], vistos = {};
-    favoritos.forEach(function (clave) {
-      var p = paneles[estDe(clave)];
+    estacionesNecesarias().forEach(function (e) {
+      var p = paneles[e];
       if (p && p.error && !vistos[p.id]) { vistos[p.id] = 1; errores.push(p); }
     });
     if (errores.length) {
@@ -589,10 +484,11 @@
         errores.map(function (e) { return e.nombre; }).join(", ") + ". Pulsa Recargar.";
     } else if (horaDatos) {
       pintaEstadoPie();
+    } else {
+      estado.textContent = "";
     }
     boton.hidden = !horaDatos;   // el botón va con el label "Datos de las …"
   }
-
   function haceCuanto() {
     if (!horaDatos) return "";
     var s = Math.max(0, Math.round((Date.now() - horaDatos.getTime()) / 1000));
@@ -606,15 +502,10 @@
     estado.innerHTML = "Datos de las <b>" + haraHora(horaDatos) + "</b> · " + haceCuanto();
   }
 
-  function estacionesFijadas() {
-    var out = [], v = {};
-    favoritos.forEach(function (c) { var e = estDe(c); if (!v[e]) { v[e] = 1; out.push(e); } });
-    return out;
-  }
   function cargar(force) {
+    var ids = estacionesNecesarias();
+    if (!ids.length) { pintarLista(); return; }
     boton.disabled = true;
-    var ids = estacionesFijadas();
-    if (!ids.length) { pinta(); boton.disabled = false; return; }
     var url = "/api/paneles?est=" + ids.join(",") + (force ? "&refresh=1" : "");
     fetch(url, { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
@@ -622,13 +513,13 @@
         (d.paneles || []).forEach(function (p) { paneles[p.id] = p; });
         desfaseMs = Date.parse(d.generado) - Date.now();
         horaDatos = new Date(Date.parse(d.generado));
-        pinta();
+        pintarLista();
       })
       .catch(function (err) {
         estado.innerHTML = "<b>Sin conexión</b> con el servidor (" + err.message + ")";
         boton.hidden = !horaDatos;
       })
-      .then(function () { boton.disabled = false; if (vistaPrevia) cargarPrevia(force); });
+      .then(function () { boton.disabled = false; });
   }
 
   // migra favoritos del formato viejo (id de estación) al nuevo ("est|anden")
@@ -652,9 +543,7 @@
     guardarFavoritos();
   }
 
-  // ----- reordenar las tarjetas fijadas (pulsación larga + arrastre) -----
-  // Sirve con la tarjeta plegada o desplegada. El estado nuevo se guarda en
-  // localStorage (solo el orden; el plegado no se guarda).
+  // ----- reordenar los fijados (pulsación larga + arrastre). Solo los fijados. -----
   var LARGO_MS = 380;     // tiempo de pulsación larga antes de "levantar" la tarjeta
   var TOL_MOV = 10;       // si te mueves más de esto antes de tiempo, es scroll, no arrastre
   var drag = null;
@@ -672,11 +561,11 @@
     if (drag && drag.activo) ev.preventDefault();
   });
 
-  panel.addEventListener("pointerdown", function (ev) {
+  contFijados.addEventListener("pointerdown", function (ev) {
     if (ev.pointerType === "mouse" && ev.button !== 0) return;
     var el = ev.target.closest && ev.target.closest(".est");
-    if (!el || el.classList.contains("est--previa")) return;
-    if (ev.target.closest("button.pin, .est__quitar")) return;   // los botones no arrastran
+    if (!el) return;
+    if (ev.target.closest("button.pin")) return;   // la chincheta no arrastra
     var rect = el.getBoundingClientRect();
     drag = {
       el: el, pointerId: ev.pointerId, startY: ev.clientY,
@@ -719,7 +608,7 @@
 
   function revisarOrdenArrastre(clientY) {
     var el = drag.el;
-    var todos = Array.prototype.slice.call(panel.querySelectorAll(".est"));
+    var todos = Array.prototype.slice.call(contFijados.querySelectorAll(".est"));
     var hermanos = todos.filter(function (e) { return e !== el; });
     var yEnPanel = clientY - panel.getBoundingClientRect().top;
     var destino = 0;
@@ -729,8 +618,8 @@
     if (destino === todos.indexOf(el)) return;
     // FLIP: medir, mover en el DOM, y animar a las demás a su hueco nuevo
     var antes = hermanos.map(function (h) { return h.offsetTop; });
-    if (destino >= hermanos.length) panel.appendChild(el);
-    else panel.insertBefore(el, hermanos[destino]);
+    if (destino >= hermanos.length) contFijados.appendChild(el);
+    else contFijados.insertBefore(el, hermanos[destino]);
     hermanos.forEach(function (h, i) {
       var d = antes[i] - h.offsetTop;
       if (!d) return;
@@ -769,11 +658,14 @@
     document.body.classList.remove("arrastrando");
     bloquearClick = true;
     setTimeout(function () { bloquearClick = false; }, 500);
-    // el orden nuevo se lee del DOM y se guarda
-    var nuevo = Array.prototype.slice.call(panel.querySelectorAll(".est"))
-      .map(function (e) { return e.getAttribute("data-clave"); })
-      .filter(function (k) { return favoritos.indexOf(k) !== -1; });
-    favoritos.forEach(function (k) { if (nuevo.indexOf(k) === -1) nuevo.push(k); });
+    // el orden nuevo se lee del DOM y se guarda. Si el buscador está filtrando,
+    // los fijados que no se ven se quedan en su sitio.
+    var visibles = Array.prototype.slice.call(contFijados.querySelectorAll(".est"))
+      .map(function (e) { return e.getAttribute("data-clave"); });
+    var nuevo = [], it = 0;
+    favoritos.forEach(function (k) {
+      if (visibles.indexOf(k) === -1) nuevo.push(k); else nuevo.push(visibles[it++]);
+    });
     favoritos = nuevo;
     guardarFavoritos();
     drag = null;
@@ -782,26 +674,28 @@
 
   boton.addEventListener("click", function () { cargar(true); });
   input.addEventListener("input", function () {
-    if (vistaPrevia) { vistaPrevia = null; datosPrevia = null; }   // al escribir, se va la vista previa
-    pintaResultados();
-  });
-  input.addEventListener("focus", pintaResultados);
-  document.addEventListener("click", function (ev) {
-    if (!ev.target.closest(".buscador")) {
-      setBuscadorAbierto(false);
-      if (vistaPrevia) { vistaPrevia = null; datosPrevia = null; }   // al salir, vuelve a los favoritos
-    }
+    window.scrollTo(0, 0);
+    pintarLista();
   });
 
+  pintarLista();   // arranca con "Cargando…"
   fetch("/api/objetos", { cache: "force-cache" })
     .then(function (r) { return r.json(); })
     .then(function (d) {
       objetos = d.objetos || [];
+      objetos.sort(function (a, b) {                       // alfabético por parada
+        var c = a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" });
+        return c !== 0 ? c : String(a.anden).localeCompare(String(b.anden));
+      });
       objetos.forEach(function (o) { porClave[claveDe(o)] = o; });
       migrarFavoritos();
       depuraFavoritos();
+      pintarLista();
     })
-    .catch(function () {})
+    .catch(function () {
+      sinres.hidden = false;
+      sinres.textContent = "No se pudo cargar la lista de paradas";
+    })
     .then(function () { cargar(false); });
 
   setInterval(function () { if (horaDatos) pintaEstadoPie(); }, 1000);
