@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Elegir el andén del widget: un buscador y la lista de pares parada -> destinación -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/fondo"
+    android:padding="14dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_titulo"
+        android:textColor="#DFE5EA"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.06" />
+
+    <EditText
+        android:id="@+id/w_buscar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="@string/widget_buscar"
+        android:textColorHint="#6D757C"
+        android:textColor="#E8E8E8"
+        android:inputType="text"
+        android:imeOptions="actionSearch"
+        android:maxLines="1"
+        android:singleLine="true"
+        android:autofillHints="" />
+
+    <ListView
+        android:id="@+id/w_lista"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:divider="#1C2023"
+        android:dividerHeight="1dp" />
+</LinearLayout>

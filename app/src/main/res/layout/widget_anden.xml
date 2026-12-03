@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El widget 2x1: el panel LED de un andén. Solo TextViews y LinearLayout, que es
+  lo que RemoteViews admite. La tipografía de puntos (Doto) no se puede usar
+  aquí, así que va monoespaciada en ámbar sobre negro.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_fondo"
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp"
+    android:paddingTop="7dp"
+    android:paddingBottom="7dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:baselineAligned="true">
+
+        <TextView
+            android:id="@+id/w_est"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:textColor="#C8D0D6"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.08"
+            android:text="—" />
+
+        <TextView
+            android:id="@+id/w_dest"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxWidth="120dp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:textColor="#7C848C"
+            android:textSize="8sp"
+            android:letterSpacing="0.06"
+            android:text="" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/w_fila1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:orientation="horizontal"
+        android:baselineAligned="true">
+
+        <TextView
+            android:id="@+id/w_hora1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="34dp"
+            android:singleLine="true"
+            android:fontFamily="monospace"
+            android:textColor="@color/ambar"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:text="--:--" />
+
+        <TextView
+            android:id="@+id/w_linia1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="14dp"
+            android:layout_marginStart="4dp"
+            android:singleLine="true"
+            android:fontFamily="monospace"
+            android:textColor="@color/ambar"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:text="" />
+
+        <TextView
+            android:id="@+id/w_dest1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:textColor="@color/ambar"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:text="" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/w_fila2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:baselineAligned="true">
+
+        <TextView
+            android:id="@+id/w_hora2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="34dp"
+            android:singleLine="true"
+            android:fontFamily="monospace"
+            android:textColor="@color/ambar"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:text="" />
+
+        <TextView
+            android:id="@+id/w_linia2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="14dp"
+            android:layout_marginStart="4dp"
+            android:singleLine="true"
+            android:fontFamily="monospace"
+            android:textColor="@color/ambar"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:text="" />
+
+        <TextView
+            android:id="@+id/w_dest2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:textColor="@color/ambar"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:text="" />
+    </LinearLayout>
+</LinearLayout>
