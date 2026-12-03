@@ -84,8 +84,25 @@
 
   /* ---------- la lista ---------- */
   #panel { display: flex; flex-direction: column; gap: 12px; position: relative; }
-  #fijados, #todos { display: flex; flex-direction: column; gap: 12px; }
-  #fijados[hidden], #todos[hidden] { display: none; }
+  .seccion { display: flex; flex-direction: column; gap: 10px; }
+  .seccion[hidden] { display: none; }
+  .rotulo {
+    margin: 2px 0 0; font-size: .68rem; font-weight: 700; letter-spacing: .16em;
+    text-transform: uppercase; color: #6d757c;
+  }
+  .lista { display: flex; flex-direction: column; gap: 12px; }
+  /* el listado de todas las paradas sale recortado: se desvanece y aparece "Mostrar todas" */
+  .lista--recortada { position: relative; }
+  .lista--recortada::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 84px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(11,12,13,0), rgba(11,12,13,.9) 58%, var(--fosc));
+  }
+  .mas {
+    width: 100%; min-height: 46px; border: 1px solid #2b3034; border-radius: 14px; background: #131619;
+    color: #c8d0d6; font-family: inherit; font-size: .88rem; letter-spacing: .06em; cursor: pointer;
+  }
+  .mas:active { background: #1b2024; }
+  .mas[hidden] { display: none; }
   /* separador sutil entre los fijados y el resto */
   .separador { height: 1px; margin: 2px 0; background: linear-gradient(90deg, transparent, #40484f 12%, #40484f 88%, transparent); }
   .separador[hidden] { display: none; }
@@ -177,9 +194,16 @@
 </div>
 
 <div id="panel" class="contenedor">
-  <div id="fijados"></div>
+  <section class="seccion" id="secFijados" hidden>
+    <h2 class="rotulo">Fijadas</h2>
+    <div class="lista" id="fijados"></div>
+  </section>
   <div class="separador" id="separador" hidden></div>
-  <div id="todos"></div>
+  <section class="seccion" id="secTodos" hidden>
+    <h2 class="rotulo">Todas las paradas</h2>
+    <div class="lista" id="todos"></div>
+    <button class="mas" id="mas" type="button" hidden>Mostrar todas</button>
+  </section>
   <p class="sinres" id="sinres" hidden>Cargando…</p>
 </div>
 
@@ -194,9 +218,12 @@
 
   var input = document.getElementById("q");
   var panel = document.getElementById("panel");
+  var secFijados = document.getElementById("secFijados");
+  var secTodos = document.getElementById("secTodos");
   var contFijados = document.getElementById("fijados");
   var contTodos = document.getElementById("todos");
   var sep = document.getElementById("separador");
+  var mas = document.getElementById("mas");
   var sinres = document.getElementById("sinres");
   var estado = document.getElementById("estado");
   var boton = document.getElementById("recargar");
@@ -401,6 +428,28 @@
   }
 
   // ----- la lista: fijados (arriba, con su orden) + separador + el resto (alfabético) -----
+  var LIMITE = 6;            // items que se enseñan antes de "Mostrar todas"
+  var mostrarTodas = false;  // solo en memoria
+
+  // lo que coincide "de verdad" va primero: la parada exacta, luego la que empieza
+  // por lo escrito, y al final la que solo lo contiene (buscar "Turia" saca Turia antes
+  // que "Riba-roja de Túria").
+  function rangoCoincidencia(o, q) {
+    var n = norm(o.nombre);
+    if (n === q) return 0;
+    if (n.indexOf(q) === 0) return 1;
+    return 2;
+  }
+  function ordenarPorCoincidencia(lista, q) {
+    if (!q) return lista;
+    return lista.slice().sort(function (a, b) {
+      var ra = rangoCoincidencia(a, q), rb = rangoCoincidencia(b, q);
+      if (ra !== rb) return ra - rb;
+      var c = a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" });
+      return c !== 0 ? c : String(a.anden).localeCompare(String(b.anden));
+    });
+  }
+
   function pintarLista() {
     var q = norm(input.value.trim());
     function coincide(o) { return !q || norm(o.nombre).indexOf(q) !== -1; }
@@ -413,22 +462,29 @@
     objetos.forEach(function (o) {
       if (favoritos.indexOf(claveDe(o)) === -1 && coincide(o)) visT.push(o);
     });
+    visT = ordenarPorCoincidencia(visT, q);
+
+    // el listado completo sale recortado hasta que se pulsa "Mostrar todas"
+    var visiblesT = (mostrarTodas || visT.length <= LIMITE) ? visT : visT.slice(0, LIMITE);
+    var recortada = visiblesT.length < visT.length;
 
     visF.forEach(function (o) { if (!tarjetas[claveDe(o)]) crearTarjeta(o); });
-    visT.forEach(function (o) { if (!tarjetas[claveDe(o)]) crearTarjeta(o); });
+    visiblesT.forEach(function (o) { if (!tarjetas[claveDe(o)]) crearTarjeta(o); });
 
-    // se vacían los dos contenedores y se vuelven a colocar las visibles (los nodos
+    // se vacían los contenedores y se vuelven a colocar las visibles (los nodos
     // siguen vivos en `tarjetas`, así que no se pierden sus escuchas)
     contFijados.textContent = "";
     contTodos.textContent = "";
     visF.forEach(function (o) { contFijados.appendChild(tarjetas[claveDe(o)].el); });
-    visT.forEach(function (o) { contTodos.appendChild(tarjetas[claveDe(o)].el); });
+    visiblesT.forEach(function (o) { contTodos.appendChild(tarjetas[claveDe(o)].el); });
 
-    contFijados.hidden = visF.length === 0;
-    contTodos.hidden = visT.length === 0;
+    secFijados.hidden = visF.length === 0;
+    secTodos.hidden = visT.length === 0;
     sep.hidden = !(visF.length && visT.length);   // con match solo en uno, fuera separador
+    contTodos.classList.toggle("lista--recortada", recortada);
+    mas.hidden = !recortada;
 
-    visF.concat(visT).forEach(function (o) { actualizarTarjeta(claveDe(o)); });
+    visF.concat(visiblesT).forEach(function (o) { actualizarTarjeta(claveDe(o)); });
 
     sinres.hidden = !(visF.length === 0 && visT.length === 0);
     sinres.textContent = objetos.length ? "Sin paradas que coincidan" : "Cargando…";
@@ -673,6 +729,7 @@
   }
 
   boton.addEventListener("click", function () { cargar(true); });
+  mas.addEventListener("click", function () { mostrarTodas = true; pintarLista(); });
   input.addEventListener("input", function () {
     window.scrollTo(0, 0);
     pintarLista();
