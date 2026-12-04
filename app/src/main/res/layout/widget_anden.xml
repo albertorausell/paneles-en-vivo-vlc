@@ -19,13 +19,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:baselineAligned="true">
+        android:baselineAligned="false">
 
         <TextView
             android:id="@+id/w_est"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_gravity="center_vertical"
             android:singleLine="true"
             android:ellipsize="end"
             android:textColor="#C8D0D6"
@@ -34,17 +35,18 @@
             android:letterSpacing="0.08"
             android:text="—" />
 
-        <TextView
-            android:id="@+id/w_dest"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxWidth="120dp"
-            android:singleLine="true"
-            android:ellipsize="end"
-            android:textColor="#7C848C"
-            android:textSize="8sp"
-            android:letterSpacing="0.06"
-            android:text="" />
+        <!-- Recargar a mano: se pulsa y el widget vuelve a preguntar los trenes.
+             El destino ya lo dice cada fila, así que la cabecera se queda solo
+             con la parada y el botón (medido: los tres no caben en 2x1). -->
+        <ImageView
+            android:id="@+id/w_refrescar"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="3dp"
+            android:padding="3dp"
+            android:src="@drawable/ic_refrescar"
+            android:contentDescription="@string/widget_refrescar" />
     </LinearLayout>
 
     <LinearLayout

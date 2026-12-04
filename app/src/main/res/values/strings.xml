@@ -4,4 +4,5 @@
     <string name="widget_descripcion">Las próximas salidas de un andén, en un panel 2x1</string>
     <string name="widget_titulo">Elige el andén del panel</string>
     <string name="widget_buscar">Buscar andén…</string>
+    <string name="widget_refrescar">Actualizar</string>
 </resources>

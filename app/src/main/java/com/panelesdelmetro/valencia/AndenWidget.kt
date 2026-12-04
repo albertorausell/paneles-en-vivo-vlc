@@ -54,14 +54,23 @@ class AndenWidget : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Alarma.ACCION) {
+        val accion = intent.action
+        if (accion == Alarma.ACCION || accion == ACCION_REFRESCAR) {
             val app = context.applicationContext
+            // El botón de recargar pide los datos saltándose la caché; la alarma, no.
+            val forzar = accion == ACCION_REFRESCAR
+            val soloEste = intent.getIntExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID
+            )
             val pendiente = goAsync()
             Thread {
                 try {
                     val m = AppWidgetManager.getInstance(app)
-                    val ids = m.getAppWidgetIds(ComponentName(app, AndenWidget::class.java))
-                    ids.forEach { refrescar(app, m, it) }
+                    val ids = if (soloEste == AppWidgetManager.INVALID_APPWIDGET_ID)
+                        m.getAppWidgetIds(ComponentName(app, AndenWidget::class.java))
+                    else intArrayOf(soloEste)
+                    if (forzar) ids.forEach { marcarCargando(app, m, it) }
+                    ids.forEach { refrescar(app, m, it, forzar) }
                 } catch (e: Exception) {
                 } finally {
                     pendiente.finish()
@@ -75,15 +84,19 @@ class AndenWidget : AppWidgetProvider() {
 
     companion object {
 
+        /** Lo que manda el botón de recargar del propio widget. */
+        const val ACCION_REFRESCAR = "com.panelesdelmetro.valencia.WIDGET_RECARGAR"
+
         private val TZ: ZoneId = ZoneId.of("Europe/Madrid")
 
         /** Pinta el widget `id` con el andén que tenga guardado. */
-        fun refrescar(ctx: Context, manager: AppWidgetManager, id: Int) {
+        fun refrescar(ctx: Context, manager: AppWidgetManager, id: Int, force: Boolean = false) {
             Datos.cargar(ctx)
             Fgv.init(ctx)
 
             val vistas = RemoteViews(ctx.packageName, R.layout.widget_anden)
             vistas.setOnClickPendingIntent(R.id.w_raiz, abrirApp(ctx))
+            vistas.setOnClickPendingIntent(R.id.w_refrescar, recargarAhora(ctx, id))
 
             val clave = Prefs.leer(ctx).getString(Prefs.clave(id), null)
             if (clave == null) {
@@ -99,7 +112,7 @@ class AndenWidget : AppWidgetProvider() {
 
             try {
                 val dia = LocalDate.now(TZ).toString()
-                val (datos, _) = Fgv.datosEstacion(est, dia, false)
+                val (datos, _) = Fgv.datosEstacion(est, dia, force)
                 val ahora = ZonedDateTime.now(TZ)
                 for (tr in datos.trenes) {
                     tr.hora = ahora.plusMinutes(tr.minutos.toLong()).format(Topologia.HHMM)
@@ -109,7 +122,6 @@ class AndenWidget : AppWidgetProvider() {
                 if (sentido == null) {
                     pintarAviso(vistas, "SIN SERVICIO")
                 } else {
-                    vistas.setTextViewText(R.id.w_dest, sentido.destinos.joinToString(" · "))
                     pintarTrenes(vistas, sentido.trenes)
                 }
             } catch (e: Exception) {
@@ -137,12 +149,33 @@ class AndenWidget : AppWidgetProvider() {
 
         /** Sin datos: se queda la parada arriba y una fila de aviso. */
         private fun pintarAviso(v: RemoteViews, texto: String) {
-            v.setTextViewText(R.id.w_dest, "")
             v.setViewVisibility(R.id.w_fila2, View.GONE)
             v.setViewVisibility(R.id.w_fila1, View.VISIBLE)
             v.setTextViewText(R.id.w_hora1, "")
             v.setTextViewText(R.id.w_linia1, "")
             v.setTextViewText(R.id.w_dest1, texto)
+        }
+
+        /** Mientras se traen los trenes, la flecha se atenúa. Sin esto, al pulsar no
+         *  se ve nada: los horarios suelen ser los mismos y el panel no cambia. */
+        private fun marcarCargando(ctx: Context, manager: AppWidgetManager, id: Int) {
+            try {
+                val v = RemoteViews(ctx.packageName, R.layout.widget_anden)
+                v.setFloat(R.id.w_refrescar, "setAlpha", 0.3f)
+                manager.partiallyUpdateAppWidget(id, v)
+            } catch (e: Exception) {
+            }
+        }
+
+        /** El intent que dispara el botón de recargar de ese widget. */
+        private fun recargarAhora(ctx: Context, id: Int): PendingIntent {
+            val i = Intent(ctx, AndenWidget::class.java)
+                .setAction(ACCION_REFRESCAR)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            return PendingIntent.getBroadcast(
+                ctx, id, i,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
 
         private fun abrirApp(ctx: Context): PendingIntent {
