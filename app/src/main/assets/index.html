@@ -85,7 +85,11 @@
     width: 100%; min-height: 52px; padding: 0 46px 0 42px; border: 1px solid var(--borde);
     border-radius: 14px; background: var(--tarjeta); color: var(--texto); font-size: 1rem; font-family: inherit;
     -webkit-user-select: text; user-select: text;   /* en el buscador sí se puede seleccionar */
+    -webkit-tap-highlight-color: transparent;
   }
+  /* El foco del buscador, de un solo color: el contorno que pone el WebView sale
+     blanco por fuera y amarillo por dentro, y es muy llamativo. */
+  .buscador input:focus, .buscador input:focus-visible { outline: none; border-color: var(--ambar); }
   .buscador input::placeholder { color: var(--gris); }
   /* la X la ponemos nosotros: la nativa desaparece al perder el foco */
   .buscador input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }

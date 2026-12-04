@@ -31,7 +31,7 @@ class MainActivity : Activity() {
             .build()
 
         web = WebView(this)
-        web.setBackgroundColor(0xFF0B0C0D.toInt())
+        web.setBackgroundColor(0xFF0C0D11.toInt())   // el mismo fondo que la página
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true          // localStorage: favoritos y plegados
@@ -51,6 +51,8 @@ class MainActivity : Activity() {
         }
 
         setContentView(web)
+        // El contenido se aparta de la barra de estado y de la de navegación.
+        aSangreConMargenes(web)
         web.loadUrl("https://appassets.androidplatform.net/index.html")
     }
 

@@ -34,6 +34,8 @@ class WidgetConfigActivity : Activity() {
         super.onCreate(estado)
         setResult(RESULT_CANCELED)
         setContentView(R.layout.actividad_widget)
+        // La lista y el título se apartan de la barra de estado del móvil.
+        aSangreConMargenes(findViewById<View>(android.R.id.content))
 
         idWidget = intent?.extras?.getInt(
             AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID
