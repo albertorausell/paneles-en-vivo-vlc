@@ -79,7 +79,8 @@ def mascara_circulo(im):
 
 
 # ---------- el icono de Play y los clasicos del lanzador (el diseno entero) ----
-reduce(full, 512).save(FICHA / "icono-512.png")
+# El de Play va en RGBA: Google pide un PNG de 32 bits para la ficha.
+reduce(full, 512).convert("RGBA").save(FICHA / "icono-512.png")
 for dens, lado in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
     d = RES / ("mipmap-" + dens)
     reduce(full, lado).save(d / "ic_launcher.png")
