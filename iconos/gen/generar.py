@@ -78,9 +78,17 @@ def mascara_circulo(im):
     return o
 
 
-# ---------- el icono de Play y los clasicos del lanzador (el diseno entero) ----
-# El de Play va en RGBA: Google pide un PNG de 32 bits para la ficha.
-reduce(full, 512).convert("RGBA").save(FICHA / "icono-512.png")
+# ---------- el icono de Play: a sangre, sin marco negro ----------------------
+# El panel con esquinas redondeadas deja un marco negro alrededor del dibujo. En
+# la ficha no hace falta: Google ya le pone sus propias esquinas al icono, asi
+# que se sirve el fondo a sangre (el panel ocupa todo el cuadrado) con el dibujo
+# a la misma escala. El de Play va en RGBA: Google pide un PNG de 32 bits.
+capa_sangre = Image.new("RGBA", (1024, 1024), (AMBAR[0], AMBAR[1], AMBAR[2], 0))
+capa_sangre.putalpha(lum)
+play = Image.alpha_composite(fondo.convert("RGBA"), capa_sangre).convert("RGB")
+play.resize((512, 512), Image.Resampling.LANCZOS).convert("RGBA").save(FICHA / "icono-512.png")
+
+# ---------- los clasicos del lanzador (el diseno entero) ----------------------
 for dens, lado in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
     d = RES / ("mipmap-" + dens)
     reduce(full, lado).save(d / "ic_launcher.png")
